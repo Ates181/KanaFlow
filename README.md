@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="icon.png" width="140" alt="KanaFlow Logo" />
+</p>
 # KanaFlow — Complete JLPT N5 Kana, Kanji, Vocabulary & Reading Suite
 
 **KanaFlow** is a zero-dependency, open-source desktop application built with Python and Tkinter to take learners from zero to full **JLPT N5** readiness—covering **Hiragana**, **Katakana**, **110 core JLPT N5 Kanji**, **~800 JLPT N5 Vocabulary words**, **Sentence Translations**, and **Exam-Style Dialogues**.
