@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="minimize.png" width="140" alt="KanaFlow Logo" />
+  <img src="minimizer.png" width="140" alt="KanaFlow Logo" />
 </p>
 
 # KanaFlow — Complete JLPT N5 Kana, Kanji, Vocabulary & Furigana Reading Suite
@@ -20,13 +20,14 @@
 
 ## 🚀 Quick Start (1-Click Setup & Launch)
 
-1. Download the latest **`KanaFlow-N5-v1.0.1.zip`** from the **Releases** section (or click **`<> Code` → Download ZIP**).
+1. Download the latest **`KanaFlow-N5-v1.0.2.zip`** from the **Releases** section (or click **`<> Code` → Download ZIP**).
 2. Extract the ZIP folder anywhere on your PC.
 3. Double-click **`Launch_KanaFlow.bat`** once — it automatically detects Python (even if *"Add to PATH"* was unchecked during setup), generates a smooth 256×256 rounded **`KanaFlow`** shortcut on your Desktop, and launches the app silently without a terminal window (requires Python 3.8+).
 
-## 🔄 1-Click Auto-Updater
+## 🔄 1-Click Auto-Updater & Clean Uninstaller
 
-Whenever a new version is released, simply double-click **`Update_KanaFlow.bat`** inside your KanaFlow folder. It will automatically download the latest features and bug fixes from GitHub while **preserving your saved progress (`kanaflow_profile.json`)**.
+* **Update:** Double-click **`Update_KanaFlow.bat`** inside your KanaFlow folder to pull the latest features and bug fixes from GitHub while **preserving your saved progress (`kanaflow_profile.json`)**.
+* **Uninstall:** Double-click **`Uninstall_KanaFlow.bat`** to cleanly remove the Desktop shortcut, temporary audio cache, and all application files in one step.
 
 ## 📂 Project Structure
 
@@ -38,7 +39,8 @@ Whenever a new version is released, simply double-click **`Update_KanaFlow.bat`*
 * `furigana_ui.py` — Custom zero-dependency Tkinter Canvas ruby-text renderer for Furigana above Kanji.
 * `analytics_ui.py` — Custom Tkinter Canvas line chart and session improvement summary renderer.
 * `Launch_KanaFlow.bat` — Smart Python detector, automatic Desktop shortcut creator, and windowless Windows launcher.
-* `Update_KanaFlow.bat` — One-click GitHub auto-updater that keeps user progress intact.
+* `Update_KanaFlow.bat` & `updater.py` — Antivirus-safe Python auto-updater that keeps user progress intact.
+* `Uninstall_KanaFlow.bat` & `uninstaller.py` — One-click clean uninstaller.
 
 ## 📝 License
 
