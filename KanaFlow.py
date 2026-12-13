@@ -441,15 +441,25 @@ class KanaFlowApp:
         self.min_btn.lift()
         self.root.after(15, lambda: self.animate_close_btn(target_y))
 
+    def sync_floating_btn_bg(self):
+        if not hasattr(self, "close_btn"):
+            return
+        t = THEMES[self.theme]
+        has_header = any(
+            isinstance(w, tk.Frame) and w.cget("bg") == t["card"] and w.winfo_y() == 0
+            for w in self.container.winfo_children()
+        )
+        icon_bg = t["card"] if has_header else t["bg"]
+        self.close_btn.config(bg=icon_bg)
+        self.min_btn.config(bg=icon_bg)
+
     def on_mouse_move_top(self, event):
         if not self.is_fullscreen or self.modal_overlay:
             return
         near_top_right = (event.y_root <= 24) and (event.x_root >= self.root.winfo_width() - 140)
         if near_top_right and not self.close_btn_visible:
             self.close_btn_visible = True
-            card_bg = THEMES[self.theme]["card"]
-            self.close_btn.config(bg=card_bg)
-            self.min_btn.config(bg=card_bg)
+            self.sync_floating_btn_bg()
             self.animate_close_btn(12)
         elif (event.y_root > 65 or event.x_root < self.root.winfo_width() - 180) and self.close_btn_visible:
             self.close_btn_visible = False
@@ -489,6 +499,7 @@ class KanaFlowApp:
     def clear_ui(self):
         for w in self.container.winfo_children():
             w.destroy()
+        self.root.after(10, self.sync_floating_btn_bg)
 
     def is_char_learned(self, ch):
         if ch in self.profile.get("learned_chars", []):
@@ -586,6 +597,9 @@ class KanaFlowApp:
         t = THEMES[self.theme]
         header = tk.Frame(self.container, bg=t["card"], pady=12, padx=20)
         header.pack(fill="x")
+        if back_cmd:
+            tk.Button(header, text="← Menu", font=("Segoe UI", 10, "bold"), bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=back_cmd).pack(side="right", padx=(0, 105))
+        self.root.after(10, self.sync_floating_btn_bg)
 
         h_pct, k_pct, kj_pct, vc_pct = self.get_all_percentages()
         tk.Label(header, text=f"KanaFlow  |  {self.profile['username']}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["accent"]).pack(side="left")
