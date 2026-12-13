@@ -611,9 +611,6 @@ class KanaFlowApp:
         tk.Label(badges, text=f"N5 Kanji: {kj_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["purple"], padx=8, pady=4).pack(side="left", padx=4)
         tk.Label(badges, text=f"N5 Vocab: {vc_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["accent"], padx=8, pady=4).pack(side="left", padx=4)
 
-        if back_cmd:
-            tk.Button(header, text="← Menu", font=("Segoe UI", 10, "bold"), bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=back_cmd).pack(side="right", padx=(0, 105))
-
     def switch_tab(self, tab_name):
         self.play_sound("click")
         self.active_tab = tab_name
