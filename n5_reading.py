@@ -1,15 +1,15 @@
 # n5_reading.py
-# JLPT N5 Sentence Translation & Exam-Style Dialogues Database
+# JLPT N5 Sentence Translation & Exam-Style Dialogues with Furigana Ruby Tags
 
 N5_SENTENCES = [
     {
-        "jp": "わたしは がくせい です。",
+        "jp": "[私|わたし]は [学生|がくせい] です。",
         "romaji": "Watashi wa gakusei desu.",
         "en": "I am a student.",
         "note": "は (wa) marks the topic; です (desu) is polite 'am/is/are'."
     },
     {
-        "jp": "これは わたしの ほんです。",
+        "jp": "これは [私|わたし]の [本|ほん]です。",
         "romaji": "Kore wa watashi no hon desu.",
         "en": "This is my book.",
         "note": "の (no) shows possession ('my')."
@@ -21,141 +21,262 @@ N5_SENTENCES = [
         "note": "どこ (doko) means 'where'; か (ka) turns the sentence into a question."
     },
     {
-        "jp": "まいにち しちじに おきます。",
+        "jp": "[毎日|まいにち] [七時|しちじ]に [起|お]きます。",
         "romaji": "Mainichi shichi-ji ni okimasu.",
         "en": "I wake up at 7 o'clock every day.",
         "note": "に (ni) marks a specific point in time."
     },
     {
-        "jp": "きのう えきで ともだちに あいました。",
+        "jp": "[昨日|きのう] [駅|えき]で [友達|ともだち]に [会|あ]いました。",
         "romaji": "Kinou eki de tomodachi ni aimashita.",
         "en": "Yesterday I met my friend at the station.",
         "note": "で (de) marks the location where an action happens; ～ました is past tense."
     },
     {
-        "jp": "あした とうきょうへ いきます。",
+        "jp": "[明日|あした] [東京|とうきょう]へ [行|い]きます。",
         "romaji": "Ashita Toukyou e ikimasu.",
         "en": "Tomorrow I will go to Tokyo.",
         "note": "へ (pronounced 'e') indicates direction toward a destination."
     },
     {
-        "jp": "あさごはんを たべませんでした。",
+        "jp": "[朝|あさ]ごはんを [食|た]べませんでした。",
         "romaji": "Asagohan o tabemasen deshita.",
         "en": "I did not eat breakfast.",
         "note": "を (o) marks the direct object; ～ませんでした is polite past negative."
     },
     {
-        "jp": "この りんごは おいしくて やすいです。",
+        "jp": "この りんごは おいしくて [安|やす]いです。",
         "romaji": "Kono ringo wa oishikute yasui desu.",
         "en": "This apple is delicious and cheap.",
         "note": "i-adjectives drop い and add くて to connect with another adjective."
     },
     {
-        "jp": "にほんごの べんきょうは おもしろいです。",
+        "jp": "[日本語|にほんご]の [勉強|べんきょう]は おもしろいです。",
         "romaji": "Nihongo no benkyou wa omoshiroi desu.",
         "en": "Studying Japanese is interesting.",
         "note": "おもしろい (omoshiroi) means interesting or fun."
     },
     {
-        "jp": "いま なんじ ですか。 — よじはん です。",
+        "jp": "[今|いま] [何時|なんじ] ですか。 — [四時半|よじはん] です。",
         "romaji": "Ima nan-ji desu ka? — Yo-ji han desu.",
         "en": "What time is it now? — It is 4:30.",
-        "note": "はん (han) means 'half past' (30 minutes)."
+        "note": "[半|はん] (han) means 'half past' (30 minutes)."
     },
     {
-        "jp": "つくえの うえに ねこが います。",
+        "jp": "[机|つくえ]の [上|うえ]に [猫|ねこ]が います。",
         "romaji": "Tsukue no ue ni neko ga imasu.",
         "en": "There is a cat on top of the desk.",
         "note": "います (imasu) is used for living things (people/animals)."
     },
     {
-        "jp": "へやの なかに テレビが あります。",
+        "jp": "[部屋|へや]の [中|なか]に テレビが あります。",
         "romaji": "Heya no naka ni terebi ga arimasu.",
         "en": "There is a TV inside the room.",
         "note": "あります (arimasu) is used for non-living objects."
     },
     {
-        "jp": "いっしょに コーヒーを のみませんか。",
+        "jp": "[一緒|いっしょ]に コーヒーを [飲|の]みませんか。",
         "romaji": "Issho ni koohii o nomimasen ka?",
         "en": "Won't you drink coffee together with me?",
         "note": "～ませんか (masen ka) is a polite invitation ('Would you like to...?')."
     },
     {
-        "jp": "ここで しゃしんを とっても いいですか。",
+        "jp": "ここで [写真|しゃしん]を [撮|と]っても いいですか。",
         "romaji": "Koko de shashin o tottemo ii desu ka?",
         "en": "May I take a photo here?",
         "note": "te-form + もいいですか asks for permission."
     },
     {
-        "jp": "びょういんへ いかなければ なりません。",
+        "jp": "[病院|びょういん]へ [行|い]かなければ なりません。",
         "romaji": "Byouin e ikanakereba narimasen.",
         "en": "I must go to the hospital.",
         "note": "～なければなりません expresses obligation ('must / have to')."
     },
     {
-        "jp": "わたしは ピアノを ひくことが できます。",
+        "jp": "[私|わたし]は ピアノを [弾|ひ]くことが できます。",
         "romaji": "Watashi wa piano o hiku koto ga dekimasu.",
         "en": "I can play the piano.",
         "note": "Dictionary verb + ことができます expresses ability ('can do')."
     },
     {
-        "jp": "にほんへ いったことが あります。",
+        "jp": "[日本|にほん]へ [行|い]ったことが あります。",
         "romaji": "Nihon e itta koto ga arimasu.",
         "en": "I have been to Japan before.",
         "note": "ta-form + ことがあります expresses past experience."
     },
     {
-        "jp": "あめが ふっていますから、かさを もっていきます。",
+        "jp": "[雨|あめ]が [降|ふ]っていますから、[傘|かさ]を [持|も]って[行|い]きます。",
         "romaji": "Ame ga futte imasu kara, kasa o motte ikimasu.",
         "en": "Because it is raining, I will take an umbrella.",
         "note": "から (kara) means 'because'; ～ています shows ongoing action."
     },
     {
-        "jp": "きのうより きょうの ほうが あついです。",
+        "jp": "[昨日|きのう]より [今日|きょう]の ほうが [暑|あつ]いです。",
         "romaji": "Kinou yori kyou no hou ga atsui desu.",
         "en": "Today is hotter than yesterday.",
         "note": "A より B のほうが compares two things ('B is more ... than A')."
     },
     {
-        "jp": "しゅうまつは ほんを よんだり、おんがくを きいたり します。",
+        "jp": "[週末|しゅうまつ]は [本|ほん]を [読|よ]んだり、[音楽|おんがく]を [聞|き]いたり します。",
         "romaji": "Shuumatsu wa hon o yondari, ongaku o kiitari shimasu.",
         "en": "On weekends, I do things like reading books and listening to music.",
         "note": "～たり～たりします lists representative actions."
     }
 ]
-
+N5_SENTENCES.extend([
+    {
+        "jp": "この [部屋|へや]は あまり [広|ひろ]くないです。",
+        "romaji": "Kono heya wa amari hirokunai desu.",
+        "en": "This room is not very spacious.",
+        "note": "あまり + negative verb/adjective means 'not very'."
+    },
+    {
+        "jp": "[昨日|きのう]の テストは [難|むずか]しくなかったです。",
+        "romaji": "Kinou no tesuto wa muzukashikunakatta desu.",
+        "en": "Yesterday's test was not difficult.",
+        "note": "i-adjectives drop い and add くなかったです for past negative."
+    },
+    {
+        "jp": "この [町|まち]は とても [静|しず]かで きれいです。",
+        "romaji": "Kono machi wa totemo shizuka de kirei desu.",
+        "en": "This town is very quiet and clean.",
+        "note": "na-adjectives add で (de) to connect with another adjective."
+    },
+    {
+        "jp": "[今日|きょう]は [日曜日|にちようび]ですから、[銀行|ぎんこう]は [休|やす]みです。",
+        "romaji": "Kyou wa nichiyoubi desu kara, ginkou wa yasumi desu.",
+        "en": "Because today is Sunday, the bank is closed.",
+        "note": "Noun + ですから explains a polite reason."
+    },
+    {
+        "jp": "[私|わたし]は [毎晩|まいばん] [寝|ね]る [前|まえ]に、[本|ほん]を [読|よ]みます。",
+        "romaji": "Watashi wa maiban neru mae ni, hon o yomimasu.",
+        "en": "Every night before going to bed, I read a book.",
+        "note": "Dictionary verb + まえに means 'before doing...'."
+    },
+    {
+        "jp": "[仕事|しごと]が [終|お]わった [後|あと]で、[友達|ともだち]と ごはんを [食|た]べます。",
+        "romaji": "Shigoto ga owatta ato de, tomodachi to gohan o tabemasu.",
+        "en": "After work finishes, I will eat a meal with my friend.",
+        "note": "ta-form verb + あとで means 'after doing...'."
+    },
+    {
+        "jp": "ここで たばこを [吸|す]っては いけません。",
+        "romaji": "Koko de tabako o sutte wa ikemasen.",
+        "en": "You must not smoke here.",
+        "note": "te-form + はいけません expresses prohibition ('must not')."
+    },
+    {
+        "jp": "[明日|あした]は [休|やす]みですから、[早|はや]く [起|お]きなくても いいです。",
+        "romaji": "Ashita wa yasumi desu kara, hayaku okinakutemo ii desu.",
+        "en": "Because tomorrow is a holiday, you don't have to wake up early.",
+        "note": "nai-form (drop い) + くてもいいです means 'don't have to'."
+    },
+    {
+        "jp": "[荷物|にもつ]を [持|も]ちましょうか。 — ありがとうございます。",
+        "romaji": "Nimotsu o mochimashou ka? — Arigatou gozaimasu.",
+        "en": "Shall I carry your luggage? — Thank you very much.",
+        "note": "～ましょうか (mashou ka) is used to offer help."
+    },
+    {
+        "jp": "すみませんが、もう [一度|いちど] ゆっくり [言|い]って ください。",
+        "romaji": "Sumimasen ga, mou ichido yukkuri itte kudasai.",
+        "en": "Excuse me, please say that slowly one more time.",
+        "note": "te-form + ください is a polite request ('Please do...')."
+    },
+    {
+        "jp": "[私|わたし]の [誕生日|たんじょうび]は [十月|じゅうがつ] [二十日|はつか] です。",
+        "romaji": "Watashi no tanjoubi wa juu-gatsu hatsuka desu.",
+        "en": "My birthday is October 20th.",
+        "note": "[二十日|はつか] (hatsuka) is the special reading for the 20th day of the month."
+    },
+    {
+        "jp": "[駅|えき]から [家|うち]まで [歩|ある]いて [十五分|じゅうごふん] かかります。",
+        "romaji": "Eki kara uchi made aruite juu-go-fun kakarimasu.",
+        "en": "It takes 15 minutes on foot from the station to my house.",
+        "note": "かかります (kakarimasu) means 'it takes (time/money)'."
+    },
+    {
+        "jp": "[父|ちち]は [会社員|かいしゃいん]で、[母|はは]は [先生|せんせい]です。",
+        "romaji": "Chichi wa kaishain de, haha wa sensei desu.",
+        "en": "My father is a company employee, and my mother is a teacher.",
+        "note": "Nouns use で (de) to connect two clauses."
+    },
+    {
+        "jp": "[日本|にほん]の [料理|りょうり]の [中|なか]で、[何|なに]が [一番|いちばん] [好|す]きですか。",
+        "romaji": "Nihon no ryouri no naka de, nani ga ichiban suki desu ka?",
+        "en": "Among Japanese foods, what do you like the most?",
+        "note": "～のなかで ... いちばん asks for the #1 choice in a group."
+    },
+    {
+        "jp": "[新|あたら]しい パソコンが ほしいです。",
+        "romaji": "Atarashii pasokon ga hoshii desu.",
+        "en": "I want a new personal computer.",
+        "note": "Object + がほしいです expresses wanting a thing."
+    },
+    {
+        "jp": "[夏休|なつやす]みに [沖縄|おきなわ]へ [行|い]きたいです。",
+        "romaji": "Natsuyasumi ni Okinawa e ikitai desu.",
+        "en": "I want to go to Okinawa during summer vacation.",
+        "note": "Verb stem + たいです expresses wanting to do an action."
+    },
+    {
+        "jp": "その [角|かど]を [右|みぎ]へ [曲|ま]がると、[郵便局|ゆうびんきょく]が あります。",
+        "romaji": "Sono kado o migi e magaru to, yuubinkyoku ga arimasu.",
+        "en": "When you turn right at that corner, there is a post office.",
+        "note": "Dictionary verb + と shows an automatic result ('If/When you do X, Y happens')."
+    },
+    {
+        "jp": "[今日|きょう]は [風|かぜ]が [強|つよ]いですから、[窓|まど]を [閉|し]めてください。",
+        "romaji": "Kyou wa kaze ga tsuyoi desu kara, mado o shimete kudasai.",
+        "en": "Because the wind is strong today, please close the window.",
+        "note": "[閉|し]める (shimeru) = to close; [開|あ]ける (akeru) = to open."
+    },
+    {
+        "jp": "[山田|やまだ]さんは めがねを かけて います。",
+        "romaji": "Yamada-san wa megane o kakete imasu.",
+        "en": "Mr./Ms. Yamada is wearing glasses.",
+        "note": "めがねをかける is the set phrase for wearing glasses."
+    },
+    {
+        "jp": "[来年|らいねん]の [三月|さんがつ]に [大学|だいがく]を [卒業|そつぎょう] します。",
+        "romaji": "Rainen no sangatsu ni daigaku o sotsugyou shimasu.",
+        "en": "I will graduate from university in March next year.",
+        "note": "[来年|らいねん] (rainen) = next year; [卒業|そつぎょう]します = graduate."
+    }
+])
 N5_DIALOGUES = [
     {
         "title": "Dialogue 1: At a Restaurant (レストランで)",
         "lines": [
-            "店員 (Staff): いらっしゃいませ。なんめいさま ですか。",
-            "客 (Guest): ふたり です。",
-            "店員 (Staff): こちらへ どうぞ。ごちゅうもんは？",
-            "客 (Guest): カレーを ふたつと、おみずを ください。"
+            "[店員|てんいん] (Staff): いらっしゃいませ。[何名様|なんめいさま] ですか。",
+            "[客|きゃく] (Guest): [二人|ふたり] です。",
+            "[店員|てんいん] (Staff): こちらへ どうぞ。ご[注文|ちゅうもん]は？",
+            "[客|きゃく] (Guest): カレーを [二|ふた]つと、お[水|みず]を ください。"
         ],
         "romaji": "Irasshaimase. Nan-mei-sama desu ka? / Futari desu. / Kochira e douzo. Go-chuumon wa? / Karee o futatsu to, o-mizu o kudasai.",
         "en": "Staff: Welcome. How many people? | Guest: Two people. | Staff: This way please. Your order? | Guest: Two curries and water, please.",
         "question": "Question: What did the guest order? -> Answer: 2 curries and water."
     },
     {
-        "title": "Dialogue 2: Buying a Train Ticket (えきで)",
+        "title": "Dialogue 2: Buying a Train Ticket ([駅|えき]で)",
         "lines": [
-            "男 (Man): すみません、しんじゅくまで いくら ですか。",
-            "駅員 (Station Staff): にひゃくえん です。",
-            "男 (Man): どの でんしゃに のりますか。",
-            "駅員 (Station Staff): さんばんせんの でんしゃに のってください。"
+            "[男|おとこ] (Man): すみません、[新宿|しんじゅく]まで いくら ですか。",
+            "[駅員|えきいん] (Station Staff): [二百円|にひゃくえん] です。",
+            "[男|おとこ] (Man): どの [電車|でんしゃ]に [乗|の]りますか。",
+            "[駅員|えきいん] (Station Staff): [三番線|さんばんせん]の [電車|でんしゃ]に [乗|の]ってください。"
         ],
         "romaji": "Sumimasen, Shinjuku made ikura desu ka? / Ni-hyaku-en desu. / Dono densha ni norimasu ka? / San-ban-sen no densha ni notte kudasai.",
         "en": "Man: Excuse me, how much to Shinjuku? | Staff: 200 yen. | Man: Which train do I take? | Staff: Please take the train on Platform 3.",
         "question": "Question: Which platform should the man go to? -> Answer: Platform 3 (3ばんせん)."
     },
     {
-        "title": "Dialogue 3: Weekend Plans (しゅうまつの よてい)",
+        "title": "Dialogue 3: Weekend Plans ([週末|しゅうまつ]の [予定|よてい])",
         "lines": [
-            "女 (Woman): たなかさん、にちようびに いっしょに えいがを みませんか。",
-            "男 (Man): いいですね。なんじに あいますか。",
-            "女 (Woman): ごご にじに えきの まえで あいましょう。",
-            "男 (Man): わかりました。じゃ、また にちようびに。"
+            "[女|おんな] (Woman): [田中|たなか]さん、[日曜日|にちようび]に [一緒|いっしょ]に [映画|えいが]を [見|み]ませんか。",
+            "[男|おとこ] (Man): いいですね。[何時|なんじ]に [会|あ]いますか。",
+            "[女|おんな] (Woman): [午後|ごご] [二時|にじ]に [駅|えき]の [前|まえ]で [会|あ]いましょう。",
+            "[男|おとこ] (Man): わかりました。じゃ、また [日曜日|にちようび]に。"
         ],
         "romaji": "Tanaka-san, nichiyoubi ni issho ni eiga o mimasen ka? / Ii desu ne. Nan-ji ni aimasu ka? / Gogo ni-ji ni eki no mae de aimashou. / Wakarimashita. Ja, mata nichiyoubi ni.",
         "en": "Woman: Tanaka-san, won't you watch a movie together on Sunday? | Man: Sounds good! What time shall we meet? | Woman: Let's meet in front of the station at 2 PM. | Man: Understood. See you Sunday!",
@@ -164,208 +285,84 @@ N5_DIALOGUES = [
     {
         "title": "Dialogue 4: Shopping for Clothes (デパートで)",
         "lines": [
-            "客 (Customer): この しろい シャツを みせて ください。",
-            "店員 (Clerk): はい、どうぞ。",
-            "客 (Customer): ちょっと おおきいですね。もっと ちいさいのは ありますか。",
-            "店員 (Clerk): はい、こちらが Mサイズ です。"
+            "[客|きゃく] (Customer): この [白|しろ]い シャツを [見|み]せて ください。",
+            "[店員|てんいん] (Clerk): はい、どうぞ。",
+            "[客|きゃく] (Customer): ちょっと [大|おお]きいですね。もっと [小|ちい]さいのは ありますか。",
+            "[店員|てんいん] (Clerk): はい、こちらが Mサイズ です。"
         ],
         "romaji": "Kono shiroi shatsu o misete kudasai. / Hai, douzo. / Chotto ookii desu ne. Motto chiisai no wa arimasu ka? / Hai, kochira ga M-saizu desu.",
         "en": "Customer: Please show me this white shirt. | Clerk: Here you go. | Customer: It's a bit big. Do you have a smaller one? | Clerk: Yes, here is size M.",
         "question": "Question: Why didn't the customer want the first shirt? -> Answer: Because it was too big (おおきい)."
     },
     {
-        "title": "Dialogue 5: Asking About a Hobby (しゅみ)",
+        "title": "Dialogue 5: Asking About a Hobby ([趣味|しゅみ])",
         "lines": [
-            "女 (Woman): リーさんの しゅみは なんですか。",
-            "男 (Man): しゃしんを とることです。まいしゅう やまへ いきます。",
-            "女 (Woman): すごいですね。どんな しゃしんを とりますか。",
-            "男 (Man): はなや とりの しゃしんを とります。"
+            "[女|おんな] (Woman): リーさんの [趣味|しゅみ]は [何|なん]ですか。",
+            "[男|おとこ] (Man): [写真|しゃしん]を [撮|と]ることです。[毎週|まいしゅう] [山|やま]へ [行|い]きます。",
+            "[女|おんな] (Woman): すごいですね。どんな [写真|しゃしん]を [撮|と]りますか。",
+            "[男|おとこ] (Man): [花|はな]や [鳥|とり]の [写真|しゃしん]を [撮|と]ります。"
         ],
         "romaji": "Rii-san no shumi wa nan desu ka? / Shashin o toru koto desu. Maishuu yama e ikimasu. / Sugoi desu ne. Donna shashin o torimasu ka? / Hana ya tori no shashin o torimasu.",
         "en": "Woman: What is your hobby, Lee? | Man: Taking photos. Every week I go to the mountains. | Woman: That's great! What kind of photos do you take? | Man: I take photos of flowers and birds.",
         "question": "Question: Where does Lee go every week? -> Answer: To the mountains (やま)."
     },
     {
-        "title": "Dialogue 6: Feeling Sick (びょういんで)",
+        "title": "Dialogue 6: Feeling Sick ([病院|びょういん]で)",
         "lines": [
-            "医者 (Doctor): きょうは どう しましたか。",
-            "患者 (Patient): きのうの よるから あたまが いたくて、ねつが あります。",
-            "医者 (Doctor): そうですか。この くすりを のんで、きょうは ゆっくり やすんで ください。",
-            "患者 (Patient): ありがとうございました。"
+            "[医者|いしゃ] (Doctor): [今日|きょう]は どう しましたか。",
+            "[患者|かんじゃ] (Patient): [昨日|きのう]の [夜|よる]から [頭|あたま]が [痛|いた]くて、[熱|ねつ]が あります。",
+            "[医者|いしゃ] (Doctor): そうですか。この [薬|くすり]を [飲|の]んで、[今日|きょう]は ゆっくり [休|やす]んで ください。",
+            "[患者|かんじゃ] (Patient): ありがとうございました。"
         ],
         "romaji": "Kyou wa dou shimashita ka? / Kinou no yoru kara atama ga itakute, netsu ga arimasu. / Sou desu ka. Kono kusuri o nonde, kyou wa yukkuri yasunde kudasai. / Arigatou gozaimashita.",
         "en": "Doctor: What's wrong today? | Patient: Since last night I have a headache and a fever. | Doctor: I see. Please take this medicine and rest well today. | Patient: Thank you very much.",
         "question": "Question: What symptoms does the patient have? -> Answer: Headache (あたまがいたい) and fever (ねつ)."
     }
 ]
-
-N5_SENTENCES.extend([
-    {
-        "jp": "この へやは あまり ひろくないです。",
-        "romaji": "Kono heya wa amari hirokunai desu.",
-        "en": "This room is not very spacious.",
-        "note": "あまり + negative verb/adjective means 'not very'."
-    },
-    {
-        "jp": "きのうの テストは むずかしくなかったです。",
-        "romaji": "Kinou no tesuto wa muzukashikunakatta desu.",
-        "en": "Yesterday's test was not difficult.",
-        "note": "i-adjectives drop い and add くなかったです for past negative."
-    },
-    {
-        "jp": "この まちは とても しずかで きれいです。",
-        "romaji": "Kono machi wa totemo shizuka de kirei desu.",
-        "en": "This town is very quiet and clean.",
-        "note": "na-adjectives add で (de) to connect with another adjective."
-    },
-    {
-        "jp": "きょうは にちようびですから、ぎんこうは やすみです。",
-        "romaji": "Kyou wa nichiyoubi desu kara, ginkou wa yasumi desu.",
-        "en": "Because today is Sunday, the bank is closed.",
-        "note": "Noun + ですから explains a polite reason."
-    },
-    {
-        "jp": "わたしは まいばん ねる まえに、ほんを よみます。",
-        "romaji": "Watashi wa maiban neru mae ni, hon o yomimasu.",
-        "en": "Every night before going to bed, I read a book.",
-        "note": "Dictionary verb + まえに means 'before doing...'."
-    },
-    {
-        "jp": "しごとが おわった あとで、ともだちと ごはんを たべます。",
-        "romaji": "Shigoto ga owatta ato de, tomodachi to gohan o tabemasu.",
-        "en": "After work finishes, I will eat a meal with my friend.",
-        "note": "ta-form verb + あとで means 'after doing...'."
-    },
-    {
-        "jp": "ここで たばこを すっては いけません。",
-        "romaji": "Koko de tabako o sutte wa ikemasen.",
-        "en": "You must not smoke here.",
-        "note": "te-form + はいけません expresses prohibition ('must not')."
-    },
-    {
-        "jp": "あしたは やすみですから、はやく おきなくても いいです。",
-        "romaji": "Ashita wa yasumi desu kara, hayaku okinakutemo ii desu.",
-        "en": "Because tomorrow is a holiday, you don't have to wake up early.",
-        "note": "nai-form (drop い) + くてもいいです means 'don't have to'."
-    },
-    {
-        "jp": "にもつを もちましょうか。 — ありがとうございます。",
-        "romaji": "Nimotsu o mochimashou ka? — Arigatou gozaimasu.",
-        "en": "Shall I carry your luggage? — Thank you very much.",
-        "note": "～ましょうか (mashou ka) is used to offer help."
-    },
-    {
-        "jp": "すみませんが、もう いちど ゆっくり いって ください。",
-        "romaji": "Sumimasen ga, mou ichido yukkuri itte kudasai.",
-        "en": "Excuse me, please say that slowly one more time.",
-        "note": "te-form + ください is a polite request ('Please do...')."
-    },
-    {
-        "jp": "わたしの たんじょうびは じゅうがつ はつか です。",
-        "romaji": "Watashi no tanjoubi wa juu-gatsu hatsuka desu.",
-        "en": "My birthday is October 20th.",
-        "note": "はつか (hatsuka) is the special reading for the 20th day of the month."
-    },
-    {
-        "jp": "えきから うちまで あるいて じゅうごふん かかります。",
-        "romaji": "Eki kara uchi made aruite juu-go-fun kakarimasu.",
-        "en": "It takes 15 minutes on foot from the station to my house.",
-        "note": "かかります (kakarimasu) means 'it takes (time/money)'."
-    },
-    {
-        "jp": "ちちは かいしゃいんで、ははは せんせいです。",
-        "romaji": "Chichi wa kaishain de, haha wa sensei desu.",
-        "en": "My father is a company employee, and my mother is a teacher.",
-        "note": "Nouns use で (de) to connect two clauses."
-    },
-    {
-        "jp": "にほんの りょうりの なかで、なにが いちばん すきですか。",
-        "romaji": "Nihon no ryouri no naka de, nani ga ichiban suki desu ka?",
-        "en": "Among Japanese foods, what do you like the most?",
-        "note": "～のなかで ... いちばん asks for the #1 choice in a group."
-    },
-    {
-        "jp": "あたらしい パソコンが ほしいです。",
-        "romaji": "Atarashii pasokon ga hoshii desu.",
-        "en": "I want a new personal computer.",
-        "note": "Object + がほしいです expresses wanting a thing."
-    },
-    {
-        "jp": "なつやすみに おきなわへ いきたいです。",
-        "romaji": "Natsuyasumi ni Okinawa e ikitai desu.",
-        "en": "I want to go to Okinawa during summer vacation.",
-        "note": "Verb stem + たいです expresses wanting to do an action."
-    },
-    {
-        "jp": "その かどを みぎへ まがると、ゆうびんきょくが あります。",
-        "romaji": "Sono kado o migi e magaru to, yuubinkyoku ga arimasu.",
-        "en": "When you turn right at that corner, there is a post office.",
-        "note": "Dictionary verb + と shows an automatic result ('If/When you do X, Y happens')."
-    },
-    {
-        "jp": "きょうは かぜが つよいですから、まどを しめてください。",
-        "romaji": "Kyou wa kaze ga tsuyoi desu kara, mado o shimete kudasai.",
-        "en": "Because the wind is strong today, please close the window.",
-        "note": "しめる (shimeru) = to close; あける (akeru) = to open."
-    },
-    {
-        "jp": "やまださんは めがねを かけて います。",
-        "romaji": "Yamada-san wa megane o kakete imasu.",
-        "en": "Mr./Ms. Yamada is wearing glasses.",
-        "note": "めがねをかける is the set phrase for wearing glasses."
-    },
-    {
-        "jp": "らいねんの さんにんが 大学を そつぎょう します。",
-        "romaji": "Rainen no sangatsu ni daigaku o sotsugyou shimasu.",
-        "en": "I will graduate from university in March next year.",
-        "note": "らいねん (rainen) = next year; そつぎょうします = graduate."
-    }
-])
-
 N5_DIALOGUES.extend([
     {
-        "title": "Dialogue 7: Asking for Directions (みちを きく)",
+        "title": "Dialogue 7: Asking for Directions ([道|みち]を [聞|き]く)",
         "lines": [
-            "男 (Man): すみません、としょかんは どこ ですか。",
-            "女 (Woman): この みちを まっすぐ いって、ふたつめの しんごうを ひだりへ まがってください。",
-            "男 (Man): ふたつめの しんごうですね。",
-            "女 (Woman): はい。みぎがわに おおきい たてものが あります。それが としょかんです。"
+            "[男|おとこ] (Man): すみません、[図書館|としょかん]は どこ ですか。",
+            "[女|おんな] (Woman): この [道|みち]を まっすぐ [行|い]って、[二|ふた]つめの [信号|しんごう]を [左|ひだり]へ [曲|ま]がってください。",
+            "[男|おとこ] (Man): [二|ふた]つめの [信号|しんごう]ですね。",
+            "[女|おんな] (Woman): はい。[右側|みぎがわ]に [大|おお]きい [建物|たてもの]が あります。それが [図書館|としょかん]です。"
         ],
         "romaji": "Sumimasen, toshokan wa doko desu ka? / Kono michi o massugu itte, futatsu-me no shingou o hidari e magatte kudasai. / Futatsu-me no shingou desu ne. / Hai. Migigawa ni ookii tatemono ga arimasu. Sore ga toshokan desu.",
         "en": "Man: Excuse me, where is the library? | Woman: Go straight down this road and turn left at the second traffic light. | Man: The second traffic light, right? | Woman: Yes. There is a big building on the right side. That is the library.",
         "question": "Question: Where should the man turn left? -> Answer: At the second traffic light (ふたつめの しんごう)."
     },
     {
-        "title": "Dialogue 8: At the Post Office (ゆうびんきょくで)",
+        "title": "Dialogue 8: At the Post Office ([郵便局|ゆうびんきょく]で)",
         "lines": [
-            "客 (Customer): この てがみを アメリカまで おくりたいんですが。",
-            "局員 (Clerk): ふうとうですか、はがきですか。",
-            "客 (Customer): ふうとうです。いくら かかりますか。",
-            "局員 (Clerk): ひゃくじゅうえん です。きってを ここに はってください。"
+            "[客|きゃく] (Customer): この [手紙|てがみ]を アメリカまで [送|おく]りたいんですが。",
+            "[局員|きょくいん] (Clerk): [封筒|ふうとう]ですか、はがきですか。",
+            "[客|きゃく] (Customer): [封筒|ふうとう]です。いくら かかりますか。",
+            "[局員|きょくいん] (Clerk): [百十円|ひゃくじゅうえん] です。[切手|きって]を ここに はってください。"
         ],
         "romaji": "Kono tegami o Amerika made okuritai n desu ga. / Fuutou desu ka, hagaki desu ka? / Fuutou desu. Ikura kakarimasu ka? / Hyaku-juu-en desu. Kitte o koko ni hatte kudasai.",
         "en": "Customer: I'd like to send this letter to America. | Clerk: Is it an envelope or a postcard? | Customer: An envelope. How much does it cost? | Clerk: 110 yen. Please stick the stamp here.",
         "question": "Question: How much does sending the envelope cost? -> Answer: 110 yen (110えん)."
     },
     {
-        "title": "Dialogue 9: At the Library (としょかんで)",
+        "title": "Dialogue 9: At the Library ([図書館|としょかん]で)",
         "lines": [
-            "学生 (Student): すみません、この ほんを かりたいです。",
-            "係員 (Librarian): はい、としょかんの カードを みせて ください。",
-            "学生 (Student): はい、どうぞ。いつまでに かえしますか。",
-            "係員 (Librarian): にしゅうかん 以内（いない）に かえして ください。"
+            "[学生|がくせい] (Student): すみません、この [本|ほん]を [借|か]りたいです。",
+            "[係員|かかりいん] (Librarian): はい、[図書館|としょかん]の カードを [見|み]せて ください。",
+            "[学生|がくせい] (Student): はい、どうぞ。いつまでに [返|かえ]しますか。",
+            "[係員|かかりいん] (Librarian): [二週間|にしゅうかん] [以内|いない]に [返|かえ]して ください。"
         ],
         "romaji": "Sumimasen, kono hon o karitai desu. / Hai, toshokan no kaado o misete kudasai. / Hai, douzo. Itsu made ni kaeshimasu ka? / Ni-shuukan inai ni kaeshite kudasai.",
         "en": "Student: Excuse me, I want to borrow this book. | Librarian: Yes, please show your library card. | Student: Here you go. By when do I return it? | Librarian: Please return it within two weeks.",
         "question": "Question: How long can the student keep the book? -> Answer: Two weeks (にしゅうかん)."
     },
     {
-        "title": "Dialogue 10: Phone Call at the Office (でんわで)",
+        "title": "Dialogue 10: Phone Call at the Office ([電話|でんわ]で)",
         "lines": [
-            "男 (Man): もしもし、さとうさんは いらっしゃいますか。",
-            "女 (Woman): すみません、さとうは いま でかけて います。",
-            "男 (Man): そうですか。なんじごろ もどりますか。",
-            "女 (Woman): さんじごろ もどると おもいます。"
+            "[男|おとこ] (Man): もしもし、[佐藤|さとう]さんは いらっしゃいますか。",
+            "[女|おんな] (Woman): すみません、[佐藤|さとう]は [今|いま] [出|で]かけて います。",
+            "[男|おとこ] (Man): そうですか。[何時|なんじ]ごろ [戻|もど]りますか。",
+            "[女|おんな] (Woman): [三時|さんじ]ごろ [戻|もど]ると [思|おも]います。"
         ],
         "romaji": "Moshi moshi, Satou-san wa irasshaimasu ka? / Sumimasen, Satou wa ima dekakete imasu. / Sou desu ka. Nan-ji goro modorimasu ka? / San-ji goro modoru to omoimasu.",
         "en": "Man: Hello, is Mr. Satou there? | Woman: Sorry, Satou is out right now. | Man: I see. Around what time will he return? | Woman: I think he will return around 3 o'clock.",
@@ -374,21 +371,21 @@ N5_DIALOGUES.extend([
     {
         "title": "Dialogue 11: Hotel Check-in (ホテルで)",
         "lines": [
-            "客 (Guest): よやくした スミス です。",
-            "フロント (Front Desk): スミスさまですね。いっぱく ですね。",
-            "客 (Guest): はい。あさごはんは なんじから ですか。",
-            "フロント (Front Desk): しちじから くじまで いっかいの レストランで どうぞ。"
+            "[客|きゃく] (Guest): [予約|よやく]した スミス です。",
+            "フロント (Front Desk): スミスさまですね。[一泊|いっぱく] ですね。",
+            "[客|きゃく] (Guest): はい。[朝|あさ]ごはんは [何時|なんじ]から ですか。",
+            "フロント (Front Desk): [七時|しちじ]から [九時|くじ]まで [一階|いっかい]の レストランで どうぞ。"
         ],
         "romaji": "Yoyaku shita Sumisu desu. / Sumisu-sama desu ne. Ippaku desu ne. / Hai. Asagohan wa nan-ji kara desu ka? / Shichi-ji kara ku-ji made ikkai no resutoran de douzo.",
         "en": "Guest: I'm Smith, I have a reservation. | Front Desk: Mr. Smith, one night, right? | Guest: Yes. From what time is breakfast? | Front Desk: From 7:00 to 9:00 at the 1st-floor restaurant, please.",
         "question": "Question: Where and when is breakfast served? -> Answer: 1st floor restaurant, 7:00 to 9:00."
     },
     {
-        "title": "Dialogue 12: Talking About Weather (てんき)",
+        "title": "Dialogue 12: Talking About Weather ([天気|てんき])",
         "lines": [
-            "女 (Woman): きょうは いい てんきですね。とても あたたかいです。",
-            "男 (Man): そうですね。でも、てんきよほうに よると、よるは あめが ふるそうです。",
-            "女 (Woman): えっ、ほんとうですか。かさを もって きて よかったです。"
+            "[女|おんな] (Woman): [今日|きょう]は いい [天気|てんき]ですね。とても [暖|あたた]かいです。",
+            "[男|おとこ] (Man): そうですね。でも、[天気予報|てんきよほう]に よると、[夜|よる]は [雨|あめ]が [降|ふ]るそうです。",
+            "[女|おんな] (Woman): えっ、[本当|ほんとう]ですか。[傘|かさ]を [持|も]って [来|き]て よかったです。"
         ],
         "romaji": "Kyou wa ii tenki desu ne. Totemo atatakai desu. / Sou desu ne. Demo, tenkiyohou ni yoru to, yoru wa ame ga furu sou desu. / Ee, hontou desu ka. Kasa o motte kite yokatta desu.",
         "en": "Woman: Nice weather today, isn't it? It's very warm. | Man: Yes, it is. However, according to the weather forecast, it will rain tonight. | Woman: Oh really? I'm glad I brought my umbrella.",

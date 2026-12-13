@@ -14,6 +14,42 @@ from n5_content import N5_KANJI_STAGES
 from n5_vocab_full import FULL_N5_VOCAB as N5_VOCABULARY
 from n5_reading import N5_SENTENCES, N5_DIALOGUES
 from analytics_ui import render_analytics_view
+from furigana_ui import render_furigana_canvas
+
+ROMAJI_KANA_MAP = {
+    "ichi": "いち", "hito": "ひと", "ni": "に", "futa": "ふた", "san": "さん", "mit": "みつ",
+    "yon": "よん", "shi": "し", "go": "ご", "itsu": "いつ", "roku": "ろく", "mut": "むつ",
+    "nana": "なな", "shichi": "しち", "hachi": "はち", "yat": "やつ", "kyuu": "きゅう", "kokono": "ここの",
+    "juu": "じゅう", "too": "とお", "hyaku": "ひゃく", "sen": "せん", "man": "まん", "en": "えん",
+    "nichi": "にち", "hi": "ひ", "getsu": "げつ", "tsuki": "つき", "nen": "ねん", "toshi": "とし",
+    "ji": "じ", "toki": "とき", "fun": "ふん", "wa": "わ", "han": "はん", "ima": "いま", "kon": "こん",
+    "nani": "なに", "nan": "なん", "ka": "か", "sui": "すい", "mizu": "みず", "moku": "もく", "ki": "き",
+    "kin": "きん", "kane": "かね", "do": "ど", "tsuchi": "つち", "yama": "やま", "kawa": "かわ", "gawa": "がわ",
+    "ta": "た", "da": "だ", "ten": "てん", "ame": "あめ", "hana": "はな", "sora": "そら", "kuu": "くう",
+    "den": "でん", "kuruma": "くるま", "sha": "しゃ", "haru": "はる", "shun": "しゅん", "natsu": "なつ",
+    "aki": "あき", "shuu": "しゅう", "fuyu": "ふゆ", "tou": "とう", "kaze": "かぜ", "fuu": "ふう",
+    "umi": "うみ", "kai": "かい", "sakana": "さかな", "gyo": "ぎょ", "jin": "じん", "otoko": "おとこ",
+    "dan": "だん", "onna": "おんな", "jo": "じょ", "ko": "こ", "chichi": "ちち", "fu": "ふ",
+    "haha": "はは", "bo": "ぼ", "tomo": "とも", "yuu": "ゆう", "me": "め", "mimi": "みみ",
+    "kuchi": "くち", "kou": "こう", "te": "て", "shu": "しゅ", "ashi": "あし",
+    "soku": "そく", "ue": "うえ", "jou": "じょう", "shita": "した", "naka": "なか", "chuu": "ちゅう",
+    "soto": "そと", "gai": "がい", "migi": "みぎ", "u": "う", "hidari": "ひだり", "sa": "さ",
+    "mae": "まえ", "zen": "ぜん", "ato": "あと", "higashi": "ひがし", "nishi": "にし", "sei": "せい",
+    "minami": "みなみ", "kita": "きた", "hoku": "ほく", "shiro": "しろ", "haku": "はく",
+    "kuro": "くろ", "koku": "こく", "aka": "あか", "seki": "せき", "ao": "あお", "oo": "おお",
+    "dai": "だい", "chii": "ちい", "shou": "しょう", "taka": "たか", "yasu": "やす", "an": "あん",
+    "atara": "あたら", "shin": "しん", "furu": "ふる", "naga": "なが", "chou": "ちょう",
+    "suku": "すく", "haya": "はや", "sou": "そう", "mei": "めい", "hiro": "ひろ", "mai": "まい",
+    "aida": "あいだ", "kan": "かん", "i": "い", "ku": "く", "rai": "らい", "hai": "はい",
+    "nyuu": "にゅう", "de": "で", "shutsu": "しゅつ", "ritsu": "りつ", "shoku": "しょく",
+    "no": "の", "in": "いん", "mi": "み", "ken": "けん", "bun": "ぶん", "yo": "よ", "doku": "どく",
+    "sho": "しょ", "bai": "ばい", "kyuu": "きゅう", "mana": "まな", "gaku": "がく",
+    "saki": "さき", "sen": "せん", "kuni": "くに", "kata": "かた", "gen": "げん"
+}
+
+def romaji_to_furi(romaji_str):
+    parts = [p.strip() for p in romaji_str.split("/")]
+    return " ・ ".join(ROMAJI_KANA_MAP.get(p, p) for p in parts)
 
 try:
     import winsound
@@ -754,6 +790,15 @@ class KanaFlowApp:
         self.reading_list = list(N5_SENTENCES if mode == "sentences" else N5_DIALOGUES)
         self.reading_idx = 0
         self.reading_revealed = False
+        if not hasattr(self, "show_furigana"):
+            self.show_furigana = self.profile.get("furigana", True)
+        self.render_reading_card()
+
+    def toggle_furigana(self):
+        self.play_sound("click")
+        self.show_furigana = not self.show_furigana
+        self.profile["furigana"] = self.show_furigana
+        self.save_profile()
         self.render_reading_card()
 
     def render_reading_card(self):
@@ -764,33 +809,52 @@ class KanaFlowApp:
 
         item = self.reading_list[self.reading_idx]
         total = len(self.reading_list)
-        label_title = "Sentence Translation" if self.reading_mode == "sentences" else item["title"]
 
+        top_info = tk.Frame(self.container, bg=t["bg"])
+        top_info.pack(pady=(14, 6))
+
+        clean_title = "Sentence Translation" if self.reading_mode == "sentences" else item["title"].split("(")[0].strip()
         tk.Label(
-            self.container,
-            text=f"{label_title}   ({self.reading_idx + 1} / {total})",
+            top_info,
+            text=f"{clean_title}   ({self.reading_idx + 1} / {total})",
             font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["accent"]
-        ).pack(pady=(18, 8))
+        ).pack(side="left", padx=12)
 
-        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=24, width=820)
+        furi_txt = "🔤 Furigana: ON" if self.show_furigana else "🔤 Furigana: OFF"
+        tk.Button(
+            top_info, text=furi_txt, font=("Segoe UI", 10, "bold"),
+            bg=t["accent"] if self.show_furigana else t["btn_bg"],
+            fg="#ffffff" if self.show_furigana else t["fg"],
+            relief="flat", padx=12, pady=4, cursor="hand2",
+            command=self.toggle_furigana
+        ).pack(side="left", padx=8)
+
+        card = tk.Frame(self.container, bg=t["card"], padx=30, pady=20, width=820)
         card.pack(pady=6)
 
         if self.reading_mode == "sentences":
-            tk.Label(card, text=item["jp"], font=("Segoe UI", 24, "bold"), bg=t["card"], fg=t["fg"], wraplength=750).pack(pady=(5, 12))
+            f_canvas = render_furigana_canvas(
+                card, [item["jp"]], t, show_furigana=self.show_furigana,
+                font_size=22, max_width=760, align="center"
+            )
+            f_canvas.pack(pady=(4, 8))
         else:
-            for line in item["lines"]:
-                tk.Label(card, text=line, font=("Segoe UI", 15, "bold"), bg=t["card"], fg=t["fg"], anchor="w", justify="left").pack(fill="x", pady=3)
+            f_canvas = render_furigana_canvas(
+                card, item["lines"], t, show_furigana=self.show_furigana,
+                font_size=15, max_width=760, align="left"
+            )
+            f_canvas.pack(pady=(4, 8))
 
         if not self.reading_revealed:
-            tk.Label(card, text="Translate this in your mind first, then click below to check:", font=("Segoe UI", 11, "italic"), bg=t["card"], fg=t["subtext"]).pack(pady=(14, 10))
+            tk.Label(card, text="Translate this in your mind first, then click below to check:", font=("Segoe UI", 11, "italic"), bg=t["card"], fg=t["subtext"]).pack(pady=(10, 8))
             tk.Button(
                 card, text="👁️ Show Answer & Translation", font=("Segoe UI", 12, "bold"),
                 bg=t["yellow"], fg="#1e1e2e", relief="flat", padx=24, pady=10, cursor="hand2",
                 command=self.reveal_reading_answer
-            ).pack(pady=6)
+            ).pack(pady=4)
         else:
             sep = tk.Frame(card, bg=t["btn_bg"], height=2)
-            sep.pack(fill="x", pady=12)
+            sep.pack(fill="x", pady=10)
 
             tk.Label(card, text=f"Romaji: {item['romaji']}", font=("Segoe UI", 11, "italic"), bg=t["card"], fg=t["subtext"], wraplength=750, justify="left").pack(anchor="w", pady=2)
             tk.Label(card, text=f"Meaning: {item['en']}", font=("Segoe UI", 13, "bold"), bg=t["card"], fg=t["green"], wraplength=750, justify="left").pack(anchor="w", pady=4)
@@ -799,7 +863,7 @@ class KanaFlowApp:
                 tk.Label(card, text=f"💡 {extra}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["yellow"], wraplength=750, justify="left").pack(anchor="w", pady=4)
 
             eval_row = tk.Frame(self.container, bg=t["bg"])
-            eval_row.pack(pady=16)
+            eval_row.pack(pady=14)
 
             tk.Button(
                 eval_row, text="↻ Need More Practice", font=("Segoe UI", 12, "bold"),
@@ -1049,7 +1113,9 @@ class KanaFlowApp:
         card.pack(pady=10)
         card.pack_propagate(False)
 
-        tk.Label(card, text=item["kanji"], font=("Segoe UI", 105, "bold"), bg=t["card"], fg=t["fg"]).pack(pady=(15, 0))
+        furi_reading = romaji_to_furi(item["romaji"])
+        tk.Label(card, text=furi_reading, font=("Segoe UI", 16, "bold"), bg=t["card"], fg=t["accent"]).pack(pady=(12, 0))
+        tk.Label(card, text=item["kanji"], font=("Segoe UI", 95, "bold"), bg=t["card"], fg=t["fg"]).pack(pady=(0, 0))
         tk.Label(card, text=f"{item['romaji']}   •   Meaning: {item['meaning'].upper()}", font=("Segoe UI", 14, "bold"), bg=t["card"], fg=t["purple"]).pack(pady=5)
         tk.Label(card, text=f"💡 {item['hint']}", font=("Segoe UI", 10, "italic"), bg=t["card"], fg=t["yellow"], wraplength=430).pack(pady=8)
 
