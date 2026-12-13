@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="minimizer.png" width="140" alt="KanaFlow Logo" />
+  <img src="minimize.png" width="140" alt="KanaFlow Logo" />
 </p>
 
 # KanaFlow — Complete JLPT N5 Kana, Kanji, Vocabulary & Furigana Reading Suite
