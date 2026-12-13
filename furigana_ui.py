@@ -24,10 +24,10 @@ def render_furigana_canvas(parent, lines, theme, show_furigana=True, font_size=1
     """Renders one or multiple Japanese lines with centered Furigana ruby text above Kanji."""
     t = theme
     base_font = tkfont.Font(family="Segoe UI", size=font_size, weight="bold")
-    furi_font = tkfont.Font(family="Segoe UI", size=max(8, int(font_size * 0.48)), weight="bold")
+    furi_font = tkfont.Font(family="Segoe UI", size=max(9, int(font_size * 0.46)), weight="bold")
 
-    line_height = font_size + (28 if show_furigana else 16)
-    furi_offset = int(font_size * 0.85) + 4
+    furi_offset = int(font_size * 0.90) + 6 if show_furigana else 0
+    line_height = int(font_size * 1.45) + furi_offset + 22
 
     # Pre-layout tokens into wrapped visual rows
     wrapped_rows = []
@@ -55,7 +55,7 @@ def render_furigana_canvas(parent, lines, theme, show_furigana=True, font_size=1
         if current_row:
             wrapped_rows.append((current_row, row_w))
 
-    total_h = max(46, len(wrapped_rows) * line_height + 12)
+    total_h = max(75, len(wrapped_rows) * line_height + 28)
     canvas = tk.Canvas(parent, width=max_width, height=total_h, bg=t["card"], highlightthickness=0)
 
     for r_idx, (row_tokens, total_row_w) in enumerate(wrapped_rows):
