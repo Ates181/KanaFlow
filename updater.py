@@ -9,7 +9,7 @@ REPO_NAME = "KanaFlow"
 BRANCH = "main"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ZIP_URL = f"https://github.com{GITHUB_USER}/{REPO_NAME}/archive/refs/heads/{BRANCH}.zip"
+ZIP_URL = "https://github.com" + "/" + GITHUB_USER + "/" + REPO_NAME + "/archive/refs/heads/" + BRANCH + ".zip"
 PROTECTED_FILES = {"kanaflow_profile.json", "icon.ico", "updater.py", "Update_KanaFlow.bat"}
 
 def run_update():
