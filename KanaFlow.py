@@ -3,13 +3,14 @@ import random
 import time
 import json
 import os
+import sys
 import ctypes
 import wave
 import math
 import struct
 import tempfile
 import threading
-import urllib.request
+import subprocess
 from datetime import datetime, timedelta
 from kana_data import STAGES, CONFUSING_GROUPS, MNEMONICS
 from n5_content import N5_KANJI_STAGES
@@ -17,8 +18,9 @@ from n5_vocab_full import FULL_N5_VOCAB as N5_VOCABULARY
 from n5_reading import N5_SENTENCES, N5_DIALOGUES, N5_CONTEXT_PAIRS
 from analytics_ui import render_analytics_view
 from furigana_ui import render_furigana_canvas
+from music_player import LofiMusicManager, VinylWidget
 
-APP_VERSION = "v1.0.3"
+APP_VERSION = "v1.0.4"
 GITHUB_USER = "Ates181"
 REPO_NAME = "KanaFlow"
 
@@ -87,7 +89,6 @@ THEMES = {
         "yellow": "#eab308", "purple": "#a855f7", "subtext": "#9ca3af"
     }
 }
-
 class KanaFlowApp:
     def __init__(self, root):
         self.root = root
@@ -136,9 +137,17 @@ class KanaFlowApp:
         self.root.bind("<F11>", lambda e: self.set_fullscreen_mode(not self.is_fullscreen))
         self.root.bind("<Escape>", lambda e: self.handle_escape())
         self.setup_floating_close_btn()
-        self.root.bind("<Motion>", self.on_mouse_move_top)
 
-        threading.Thread(target=self.check_github_version_bg, daemon=True).start()
+        self.music = LofiMusicManager(self.root, self.profile, self.save_profile)
+        self.vinyl_widget = VinylWidget(self.root, self.music, THEMES[self.theme])
+        self.vinyl_widget.place(relx=1.0, rely=1.0, x=-18, y=-18, anchor="se")
+        if self.profile.get("music_enabled", True):
+            self.root.after(1200, lambda: self.music.play_current(fade_in=True))
+
+        self.root.bind("<Motion>", self.on_mouse_move_top)
+        if self.auto_update_enabled.get():
+            self.root.after(2000, lambda: self.trigger_in_app_update(silent=True))
+
         self.show_splash_screen()
 
     def update_soft_streak(self):
@@ -158,32 +167,6 @@ class KanaFlowApp:
         self.profile["last_active_date"] = today
         self.save_profile()
 
-    def check_github_version_bg(self):
-        try:
-            slash = "/"
-            api_url = "https://github.com" + slash + "repos" + slash + GITHUB_USER + slash + REPO_NAME + slash + "releases/latest"
-            req = urllib.request.Request(api_url, headers={"User-Agent": "KanaFlow-App"})
-            with urllib.request.urlopen(req, timeout=4) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                tag = data.get("tag_name", "")
-                if tag:
-                    clean_remote = tag.replace("N5-", "").strip()
-                    self.remote_version = clean_remote
-                    if clean_remote != APP_VERSION:
-                        self.update_available = True
-                        if self.auto_update_enabled.get():
-                            self.root.after(1500, lambda: self.trigger_in_app_update(silent=True))
-                        else:
-                            self.root.after(500, self.refresh_header_if_idle)
-        except Exception:
-            pass
-
-    def refresh_header_if_idle(self):
-        if self.active_tab in ("lessons", "words", "kanji", "reading", "mixed", "guide", "settings") and not self.modal_overlay:
-            try:
-                self.show_dashboard()
-            except Exception:
-                pass
     def show_splash_screen(self):
         self.clear_ui()
         t = THEMES[self.theme]
@@ -225,7 +208,7 @@ class KanaFlowApp:
             elif w < 260:
                 status_lbl.config(text="Preparing 800 N5 vocabulary words...")
             else:
-                status_lbl.config(text="Loading exam dialogues & context traps...")
+                status_lbl.config(text="Loading Lofi Vinyl Player & exam dialogues...")
 
             step = random.choice([4, 6, 9, 15, 22])
             delay = random.choices([18, 28, 45, 140], weights=[40, 35, 15, 10])[0]
@@ -292,7 +275,6 @@ class KanaFlowApp:
                 winsound.PlaySound(wav_path, winsound.SND_FILENAME | winsound.SND_ASYNC)
             except Exception:
                 pass
-
     def confirm_quit_modal(self):
         if self.modal_overlay:
             return
@@ -321,14 +303,19 @@ class KanaFlowApp:
         tk.Button(
             btns, text="Yes, Quit", font=("Segoe UI", 11, "bold"),
             bg=t["red"], fg="#ffffff", relief="flat", padx=22, pady=8, cursor="hand2",
-            command=self.root.destroy
+            command=self.quit_cleanly
         ).pack(side="left", padx=10)
+
+    def quit_cleanly(self):
+        self.music.stop_all()
+        self.root.destroy()
 
     def close_quit_modal(self):
         if self.modal_overlay:
             self.modal_overlay.destroy()
             self.modal_overlay = None
             self.sync_floating_btn_bg()
+
     def handle_escape(self):
         if self.modal_overlay:
             self.close_quit_modal()
@@ -397,7 +384,6 @@ class KanaFlowApp:
             bg=t[accent_key], fg=fg_btn, relief="flat", padx=26, pady=12, cursor="hand2",
             command=next_cmd
         ).pack(side="left", padx=8)
-
     def set_app_icon(self):
         try:
             icon_path = os.path.join(BASE_DIR, "icon.png")
@@ -478,16 +464,10 @@ class KanaFlowApp:
         self.close_img = self.load_brush_icon(("close.png", "close.png.png"), 28, "#ef4444", False)
         self.min_img = self.load_brush_icon(("minimize.png", "minimize.png.png"), 32, "#eab308", True)
 
-        self.close_btn = tk.Label(
-            self.root, image=self.close_img, bd=0,
-            bg=THEMES[self.theme]["card"], cursor="hand2"
-        )
+        self.close_btn = tk.Label(self.root, image=self.close_img, bd=0, bg=THEMES[self.theme]["card"], cursor="hand2")
         self.close_btn.bind("<Button-1>", lambda e: self.confirm_quit_modal())
 
-        self.min_btn = tk.Label(
-            self.root, image=self.min_img, bd=0,
-            bg=THEMES[self.theme]["card"], cursor="hand2"
-        )
+        self.min_btn = tk.Label(self.root, image=self.min_img, bd=0, bg=THEMES[self.theme]["card"], cursor="hand2")
         self.min_btn.bind("<Button-1>", lambda e: self.minimize_app())
 
     def animate_close_btn(self, target_y):
@@ -560,7 +540,9 @@ class KanaFlowApp:
                 pass
         return {
             "username": "", "theme": "light", "fullscreen": False, "sound": True,
-            "auto_update": False, "streak": 1, "last_active_date": "",
+            "auto_update": False, "music_enabled": True, "music_mute_in_study": False,
+            "music_menu_vol": 65, "music_study_vol": 25,
+            "streak": 1, "last_active_date": "",
             "mastery_threshold": 2.2, "unlocked_stages": [], "learned_chars": [],
             "stats": {}, "kanji_mastered": [], "vocab_mastered": [], "history": []
         }
@@ -680,19 +662,10 @@ class KanaFlowApp:
 
         tk.Label(header, text=f"KanaFlow  |  {self.profile['username']}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["accent"]).pack(side="left")
 
-        if self.update_available:
-            ver_txt = f"⚠️ Need Update ({self.remote_version})"
-            ver_fg = t["yellow"]
-            ver_cmd = lambda: self.trigger_in_app_update(silent=False)
-        else:
-            ver_txt = f"{APP_VERSION} • Latest ✓"
-            ver_fg = t["subtext"]
-            ver_cmd = lambda: self.show_toast(f"You are running the latest version ({APP_VERSION})!", "green", 2200)
-
         tk.Button(
-            header, text=ver_txt, font=("Segoe UI", 8, "bold"),
-            bg=t["btn_bg"], fg=ver_fg, relief="flat", padx=8, pady=3, cursor="hand2",
-            command=ver_cmd
+            header, text=f"✨ {APP_VERSION} • Latest", font=("Segoe UI", 8, "bold"),
+            bg=t["btn_bg"], fg=t["green"], relief="flat", padx=9, pady=3, cursor="hand2",
+            command=lambda: self.show_toast(f"You are running the latest version ({APP_VERSION})! ✨", "green", 2200)
         ).pack(side="left", padx=(10, 4))
 
         badges = tk.Frame(header, bg=t["card"])
@@ -709,6 +682,7 @@ class KanaFlowApp:
         self.show_dashboard()
 
     def show_dashboard(self):
+        self.music.set_study_context(False)
         self.clear_ui()
         t = THEMES[self.theme]
         self.container.config(bg=t["bg"])
@@ -902,6 +876,7 @@ class KanaFlowApp:
         ).pack(side="left")
 
     def start_context_quiz(self):
+        self.music.set_study_context(True)
         self.ctx_idx = 0
         self.ctx_revealed = False
         self.render_context_card()
@@ -995,6 +970,7 @@ class KanaFlowApp:
                 "green"
             )
     def start_reading_session(self, mode):
+        self.music.set_study_context(True)
         self.reading_mode = mode
         self.reading_list = list(N5_SENTENCES if mode == "sentences" else N5_DIALOGUES)
         self.reading_idx = 0
@@ -1114,7 +1090,6 @@ class KanaFlowApp:
                 self.show_dashboard,
                 "green"
             )
-
     def render_guide_tab(self, t):
         card = tk.Frame(self.container, bg=t["card"], padx=32, pady=22)
         card.pack(padx=35, pady=10, fill="both", expand=True)
@@ -1134,6 +1109,7 @@ class KanaFlowApp:
             row.pack(fill="x", pady=4)
             tk.Label(row, text=title, font=("Segoe UI", 11, "bold"), bg=t["btn_bg"], fg=t["green"]).pack(anchor="w")
             tk.Label(row, text=desc, font=("Segoe UI", 10), bg=t["btn_bg"], fg=t["fg"], justify="left").pack(anchor="w")
+
     def render_mixed_tab(self, t):
         card = tk.Frame(self.container, bg=t["card"], padx=35, pady=26)
         card.pack(padx=35, pady=15, fill="x")
@@ -1180,6 +1156,7 @@ class KanaFlowApp:
     def set_theme(self, mode):
         self.theme = mode
         self.profile["theme"] = mode
+        self.vinyl_widget.apply_theme(THEMES[mode])
         self.save_profile()
         self.update_title_bar()
         self.show_dashboard()
@@ -1200,22 +1177,29 @@ class KanaFlowApp:
         self.save_profile()
 
     def trigger_in_app_update(self, silent=False):
-        try:
-            import updater
-            if not silent:
-                self.show_toast("Downloading latest update from GitHub...", "accent", 2500)
-            updater.run_update()
-            self.save_profile()
-            self.show_transition_screen(
-                "Update Installed! 🎉",
-                "KanaFlow has been updated to the latest version.\nPlease restart the app to apply all new features!",
-                "Close & Restart Now",
-                self.root.destroy,
-                "green"
-            )
-        except Exception as e:
-            if not silent:
-                self.show_toast(f"Update error: {e}", "red", 3500)
+        def _worker():
+            try:
+                import updater
+                if not silent:
+                    self.root.after(0, lambda: self.show_toast("Checking & downloading latest files...", "accent", 2500))
+                updater.run_update()
+                self.save_profile()
+                self.root.after(0, lambda: self.show_transition_screen(
+                    "Update Installed! 🎉",
+                    "KanaFlow has been synced with the latest version.\nClick below to restart and apply changes!",
+                    "Restart Now ↻",
+                    self.restart_app,
+                    "green"
+                ))
+            except Exception as e:
+                if not silent:
+                    self.root.after(0, lambda: self.show_toast(f"Update error: {e}", "red", 3500))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def restart_app(self):
+        self.save_profile()
+        os.execl(sys.executable, sys.executable, *sys.argv)
 
     def confirm_in_app_uninstall(self):
         self.show_transition_screen(
@@ -1228,16 +1212,15 @@ class KanaFlowApp:
         )
 
     def execute_in_app_uninstall(self):
-        import subprocess
         bat_path = os.path.join(BASE_DIR, "Uninstall_KanaFlow.bat")
         if os.path.exists(bat_path):
             subprocess.Popen(["cmd.exe", "/c", bat_path], cwd=BASE_DIR)
-            self.root.destroy()
+            self.quit_cleanly()
         else:
             try:
                 import uninstaller
                 uninstaller.run_uninstall()
-                self.root.destroy()
+                self.quit_cleanly()
             except Exception as e:
                 self.show_toast(f"Uninstall error: {e}", "red", 3000)
 
@@ -1299,13 +1282,57 @@ class KanaFlowApp:
             is_cur = abs(MASTERY_THRESHOLD - sec) < 0.1
             tk.Button(speed_row, text=lbl, font=("Segoe UI", 9, "bold"), bg=t["green"] if is_cur else t["btn_bg"], fg="#1e1e2e" if is_cur else t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=lambda v=sec: self.set_threshold(v)).pack(side="left", padx=(0, 8))
 
+        tk.Label(card, text="🎵 Lofi Study Music & Vinyl Player", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["purple"]).pack(anchor="w", pady=(6, 3))
+
+        music_chk_row = tk.Frame(card, bg=t["card"])
+        music_chk_row.pack(anchor="w", pady=(0, 4))
+
+        self.music_on_var = tk.BooleanVar(value=self.profile.get("music_enabled", True))
+        self.music_mute_study_var = tk.BooleanVar(value=self.profile.get("music_mute_in_study", False))
+
+        def on_music_toggle():
+            self.profile["music_enabled"] = self.music_on_var.get()
+            self.save_profile()
+            if self.music_on_var.get():
+                self.music.play_current(fade_in=True)
+            else:
+                self.music.stop_all()
+
+        def on_mute_study_toggle():
+            self.profile["music_mute_in_study"] = self.music_mute_study_var.get()
+            self.save_profile()
+
+        tk.Checkbutton(music_chk_row, text="Enable Lofi Music", variable=self.music_on_var, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["fg"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2", command=on_music_toggle).pack(side="left", padx=(0, 14))
+        tk.Checkbutton(music_chk_row, text="Fade-Out & Pause During Lessons/Drills", variable=self.music_mute_study_var, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["yellow"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2", command=on_mute_study_toggle).pack(side="left")
+
+        vol_row = tk.Frame(card, bg=t["card"])
+        vol_row.pack(anchor="w", pady=(2, 6))
+
+        tk.Label(vol_row, text="Menu Vol:", font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["subtext"]).pack(side="left")
+        menu_scale = tk.Scale(vol_row, from_=0, to=100, orient="horizontal", length=110, showvalue=True, bg=t["card"], fg=t["fg"], highlightthickness=0, troughcolor=t["btn_bg"], command=lambda v: self.update_music_vols("music_menu_vol", v))
+        menu_scale.set(self.profile.get("music_menu_vol", 65))
+        menu_scale.pack(side="left", padx=(4, 14))
+
+        tk.Label(vol_row, text="Lesson/Drill Vol:", font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["subtext"]).pack(side="left")
+        study_scale = tk.Scale(vol_row, from_=0, to=100, orient="horizontal", length=110, showvalue=True, bg=t["card"], fg=t["fg"], highlightthickness=0, troughcolor=t["btn_bg"], command=lambda v: self.update_music_vols("music_study_vol", v))
+        study_scale.set(self.profile.get("music_study_vol", 25))
+        study_scale.pack(side="left", padx=(4, 14))
+
         bottom_row = tk.Frame(card, bg=t["card"])
-        bottom_row.pack(anchor="w", pady=(4, 0))
+        bottom_row.pack(anchor="w", pady=(6, 0))
 
         tk.Button(bottom_row, text="📈 Progress Chart", font=("Segoe UI", 9, "bold"), bg=t["accent"], fg="#ffffff", relief="flat", padx=14, pady=6, cursor="hand2", command=lambda: render_analytics_view(self.container, THEMES[self.theme], self.profile["history"], [], self.show_dashboard)).pack(side="left", padx=(0, 10))
         tk.Button(bottom_row, text="🔄 Check & Install Update", font=("Segoe UI", 9, "bold"), bg=t["green"], fg="#1e1e2e", relief="flat", padx=14, pady=6, cursor="hand2", command=lambda: self.trigger_in_app_update(silent=False)).pack(side="left", padx=(0, 10))
         tk.Button(bottom_row, text="🗑️ Uninstall App", font=("Segoe UI", 9, "bold"), bg=t["red"], fg="#ffffff", relief="flat", padx=14, pady=6, cursor="hand2", command=self.confirm_in_app_uninstall).pack(side="left")
+
+    def update_music_vols(self, key, val):
+        self.profile[key] = int(val)
+        self.save_profile()
+        if self.music.is_playing:
+            self.music._apply_mci_volume(self.music.get_target_volume())
+
     def start_kanji_lesson(self, k_stage_idx):
+        self.music.set_study_context(True)
         self.k_stage_idx = k_stage_idx
         all_k = N5_KANJI_STAGES[k_stage_idx]["items"]
         self.k_chunks = [all_k[i:i + 5] for i in range(0, len(all_k), 5)]
@@ -1569,6 +1596,7 @@ class KanaFlowApp:
                 "green"
             )
     def start_kanji_drill(self, k_stage_idx):
+        self.music.set_study_context(True)
         self.k_pool = N5_KANJI_STAGES[k_stage_idx]["items"]
         self.last_kanji = None
         self.k_drill_times = []
@@ -1651,7 +1679,6 @@ class KanaFlowApp:
         avg_k = sum(self.k_drill_times) / len(self.k_drill_times)
         self.kj_speed_lbl.config(text=f"Average Kanji Speed: {avg_k:.2f}s  ({len(self.k_drill_times)} answered)")
         self.next_kanji_question()
-
     def build_mixed_pool(self):
         items = []
         inc_h = self.mix_inc_hira.get() if hasattr(self, "mix_inc_hira") else True
@@ -1677,6 +1704,7 @@ class KanaFlowApp:
         return items
 
     def start_mixed_drill(self):
+        self.music.set_study_context(True)
         self.mixed_pool = self.build_mixed_pool()
         if len(self.mixed_pool) < 4:
             self.show_toast("Select at least one category with 4+ learned items first!", "yellow", 3200)
@@ -1756,6 +1784,7 @@ class KanaFlowApp:
         self.mix_speed_lbl.config(text=f"Active Pool: {len(self.mixed_pool)} items  |  Avg Speed: {avg_m:.2f}s")
         self.next_mixed_question()
     def start_lesson(self, stage_idx):
+        self.music.set_study_context(True)
         self.active_stage_idx = stage_idx
         all_items = list(STAGES[stage_idx]["chars"].items())
         self.lesson_chunks = [all_items[i:i + 5] for i in range(0, len(all_items), 5)]
@@ -2035,6 +2064,7 @@ class KanaFlowApp:
                 "green"
             )
     def start_word_practice(self, filter_type="hiragana"):
+        self.music.set_study_context(True)
         self.word_pool = self.get_unlocked_words(filter_type)
         if len(self.word_pool) < 4:
             self.show_toast("Unlock Katakana stages first to practice Katakana words 🔒", "yellow", 3500)
@@ -2130,7 +2160,7 @@ class KanaFlowApp:
 
         self.mark_buttons = {}
         cols = 7 if is_large else 5
-        btn_w = 8 if is_large else 8
+        btn_w = 8
         btn_h = 2 if is_large else 3
         btn_font = ("Segoe UI", 11, "bold") if is_large else ("Segoe UI", 16, "bold")
         pad_y = 3 if is_large else 8
@@ -2170,6 +2200,7 @@ class KanaFlowApp:
             self.marked_uncertain.add(char)
             self.mark_buttons[char].config(bg=t["yellow"], fg="#1e1e2e")
     def start_training(self, stage_idx):
+        self.music.set_study_context(True)
         self.active_stage_idx = stage_idx
         self.session_times = []
         self.session_char_times = {}
@@ -2417,6 +2448,7 @@ class KanaFlowApp:
             self.show_toast(f"Great job, {self.profile['username']}! Next stage unlocked 🎉", "green", 3500)
 
     def stop_and_show_results(self):
+        self.music.set_study_context(False)
         for k in ["1", "2", "3", "4"]:
             self.root.unbind(k)
 
