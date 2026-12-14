@@ -392,3 +392,86 @@ N5_DIALOGUES.extend([
         "question": "Question: What will the weather be like tonight? -> Answer: It will rain (あめが ふる)."
     }
 ])
+
+N5_CONTEXT_PAIRS = [
+    {
+        "target": "一日",
+        "sentence_a": "[今日|きょう]は [四月|しがつ][一日|ついたち] です。",
+        "en_a": "Today is April 1st.",
+        "reading_a": "ついたち (tsuitachi — 1st day of the month)",
+        "sentence_b": "[一日|いちにち]だけ [休|やす]みます。",
+        "en_b": "I will take just one day off.",
+        "reading_b": "いちにち (ichinichi — duration of one full day)",
+        "tip": "Dates of the month use special readings (ついたち), while counting days uses いちにち."
+    },
+    {
+        "target": "何人",
+        "sentence_a": "[教室|きょうしつ]に [学生|がくせい]が [何人|なんにん] いますか。",
+        "en_a": "How many students are in the classroom?",
+        "reading_a": "なんにん (nan-nin — how many people)",
+        "sentence_b": "ミラーさんは [何人|なにじん] ですか。 — アメリカ[人|じん]です。",
+        "en_b": "What nationality is Mr. Miller? — He is American.",
+        "reading_b": "なにじん (nani-jin — what nationality)",
+        "tip": "Counting people reads なんにん; asking nationality reads なにじん."
+    },
+    {
+        "target": "大人",
+        "sentence_a": "[大人|おとな] [二人|ふたり]と [子供|こども] [一人|ひとり] です。",
+        "en_a": "Two adults and one child.",
+        "reading_a": "おとな (otona — adult)",
+        "sentence_b": "この [町|まち]は [人|ひと]が [多|おお]くて、[大変|たいへん]です。",
+        "en_b": "This town has many people, so it's tough.",
+        "reading_b": "ひと (hito — person/people)",
+        "tip": "大人 is a special irregular reading: おとな (adult)."
+    },
+    {
+        "target": "今日",
+        "sentence_a": "[今日|きょう]は [日曜日|にちようび] です。",
+        "en_a": "Today is Sunday.",
+        "reading_a": "きょう (kyou — today)",
+        "sentence_b": "[今月|こんげつ]の [十日|とおか]に [会|あ]います。",
+        "en_b": "We will meet on the 10th of this month.",
+        "reading_b": "こんげつ (kongetsu — this month)",
+        "tip": "今 reads きょう in 今日 (today), but こん in 今月 (this month) and 今週 (this week)."
+    },
+    {
+        "target": "明日",
+        "sentence_a": "[明日|あした] [東京|とうきょう]へ [行|い]きます。",
+        "en_a": "Tomorrow I will go to Tokyo.",
+        "reading_a": "あした (ashita — tomorrow)",
+        "sentence_b": "この [部屋|へや]は [明|あか]るくて きれいです。",
+        "en_b": "This room is bright and clean.",
+        "reading_b": "あかるい (akarui — bright)",
+        "tip": "明 + 日 together reads あした (tomorrow); 明 + るい reads あかるい (bright)."
+    },
+    {
+        "target": "下手 / 上手",
+        "sentence_a": "[私|わたし]は ギターが [下手|へた] です。",
+        "en_a": "I am bad at playing the guitar.",
+        "reading_a": "へた (heta — unskillful / bad at)",
+        "sentence_b": "[田中|たなか]さんは [料理|りょうり]が [上手|じょうず] です。",
+        "en_b": "Mr. Tanaka is good at cooking.",
+        "reading_b": "じょうず (jouzu — skillful / good at)",
+        "tip": "下手 reads へた (bad at), while 上手 reads じょうず (good at)—neither uses うえ or した!"
+    },
+    {
+        "target": "生",
+        "sentence_a": "[私|わたし]は [大学|だいがく]の [学生|がくせい] です。",
+        "en_a": "I am a university student.",
+        "reading_a": "がくせい (gakusei — student)",
+        "sentence_b": "[山田|やまだ]さんは [日本語|にほんご]の [先生|せんせい] です。",
+        "en_b": "Mr. Yamada is a Japanese teacher.",
+        "reading_b": "せんせい (sensei — teacher)",
+        "tip": "In both 学生 and 先生, the kanji 生 reads せい (sei)."
+    },
+    {
+        "target": "行",
+        "sentence_a": "[毎日|まいにち] [学校|がっこう]へ [行|い]きます。",
+        "en_a": "I go to school every day.",
+        "reading_a": "いきます (ikimasu — to go)",
+        "sentence_b": "[駅|えき]の [前|まえ]に [銀行|ぎんこう]が あります。",
+        "en_b": "There is a bank in front of the station.",
+        "reading_b": "ぎんこう (ginkou — bank)",
+        "tip": "行 reads い when used as the verb 'to go', but こう in 銀行 (bank) and 旅行 (travel)."
+    }
+]

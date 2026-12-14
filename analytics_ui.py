@@ -21,7 +21,7 @@ def render_analytics_view(parent, theme, history, improved_chars, back_callback)
         top_bar, text="← Back to Menu", font=("Segoe UI", 10, "bold"),
         bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=14, pady=6,
         cursor="hand2", command=back_callback
-    ).pack(side="right")
+    ).pack(side="right", padx=(0, 105))
 
     # Improved Marked Characters Banner
     if improved_chars:

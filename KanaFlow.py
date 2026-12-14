@@ -8,13 +8,19 @@ import wave
 import math
 import struct
 import tempfile
-from datetime import datetime
+import threading
+import urllib.request
+from datetime import datetime, timedelta
 from kana_data import STAGES, CONFUSING_GROUPS, MNEMONICS
 from n5_content import N5_KANJI_STAGES
 from n5_vocab_full import FULL_N5_VOCAB as N5_VOCABULARY
-from n5_reading import N5_SENTENCES, N5_DIALOGUES
+from n5_reading import N5_SENTENCES, N5_DIALOGUES, N5_CONTEXT_PAIRS
 from analytics_ui import render_analytics_view
 from furigana_ui import render_furigana_canvas
+
+APP_VERSION = "v1.0.3"
+GITHUB_USER = "Ates181"
+REPO_NAME = "KanaFlow"
 
 ROMAJI_KANA_MAP = {
     "ichi": "いち", "hito": "ひと", "ni": "に", "futa": "ふた", "san": "さん", "mit": "みつ",
@@ -85,18 +91,23 @@ THEMES = {
 class KanaFlowApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("KanaFlow — Complete JLPT N5 Trainer")
+        self.root.title(f"KanaFlow {APP_VERSION} — Complete JLPT N5 Trainer")
         self.root.geometry("1080x780")
         self.root.minsize(940, 700)
         self.root.protocol("WM_DELETE_WINDOW", self.confirm_quit_modal)
 
         self.profile = self.load_profile()
+        self.update_soft_streak()
         self.theme = self.profile.get("theme", "light")
         self.active_tab = "lessons"
         self.hard_mode = tk.BooleanVar(value=False)
         self.reverse_mode = tk.BooleanVar(value=False)
         self.sound_enabled = tk.BooleanVar(value=self.profile.get("sound", True))
+        self.auto_update_enabled = tk.BooleanVar(value=self.profile.get("auto_update", False))
         self.sounds = self.generate_soft_sounds()
+
+        self.remote_version = None
+        self.update_available = False
 
         global MASTERY_THRESHOLD
         MASTERY_THRESHOLD = self.profile.get("mastery_threshold", 2.2)
@@ -127,8 +138,52 @@ class KanaFlowApp:
         self.setup_floating_close_btn()
         self.root.bind("<Motion>", self.on_mouse_move_top)
 
+        threading.Thread(target=self.check_github_version_bg, daemon=True).start()
         self.show_splash_screen()
 
+    def update_soft_streak(self):
+        today = datetime.now().strftime("%Y-%m-%d")
+        yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        last_day = self.profile.get("last_active_date", "")
+        streak = self.profile.get("streak", 0)
+
+        if last_day == today:
+            return
+        elif last_day == yesterday:
+            streak += 1
+        else:
+            streak = 1
+
+        self.profile["streak"] = streak
+        self.profile["last_active_date"] = today
+        self.save_profile()
+
+    def check_github_version_bg(self):
+        try:
+            slash = "/"
+            api_url = "https://github.com" + slash + "repos" + slash + GITHUB_USER + slash + REPO_NAME + slash + "releases/latest"
+            req = urllib.request.Request(api_url, headers={"User-Agent": "KanaFlow-App"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                tag = data.get("tag_name", "")
+                if tag:
+                    clean_remote = tag.replace("N5-", "").strip()
+                    self.remote_version = clean_remote
+                    if clean_remote != APP_VERSION:
+                        self.update_available = True
+                        if self.auto_update_enabled.get():
+                            self.root.after(1500, lambda: self.trigger_in_app_update(silent=True))
+                        else:
+                            self.root.after(500, self.refresh_header_if_idle)
+        except Exception:
+            pass
+
+    def refresh_header_if_idle(self):
+        if self.active_tab in ("lessons", "words", "kanji", "reading", "mixed", "guide", "settings") and not self.modal_overlay:
+            try:
+                self.show_dashboard()
+            except Exception:
+                pass
     def show_splash_screen(self):
         self.clear_ui()
         t = THEMES[self.theme]
@@ -138,7 +193,7 @@ class KanaFlowApp:
         box.place(relx=0.5, rely=0.5, anchor="center")
 
         tk.Label(box, text="あ  ア  漢", font=("Segoe UI", 36, "bold"), bg=t["card"], fg=t["accent"]).pack(pady=(0, 8))
-        tk.Label(box, text="KanaFlow", font=("Segoe UI", 28, "bold"), bg=t["card"], fg=t["fg"]).pack()
+        tk.Label(box, text=f"KanaFlow {APP_VERSION}", font=("Segoe UI", 28, "bold"), bg=t["card"], fg=t["fg"]).pack()
         tk.Label(box, text="Complete JLPT N5 Mastery Suite  •  110 Kanji  •  800 Words", font=("Segoe UI", 11), bg=t["card"], fg=t["subtext"]).pack(pady=(4, 18))
 
         bar_bg = tk.Frame(box, bg=t["btn_bg"], width=320, height=8)
@@ -164,16 +219,16 @@ class KanaFlowApp:
 
             bar_fill.config(width=w)
             if w < 85:
-                status_lbl.config(text="Loading Hiragana & Katakana stages...")
+                status_lbl.config(text="Loading Hiragana, Katakana & 66 Yōon combos...")
             elif w < 175:
-                status_lbl.config(text="Indexing 110 JLPT N5 Kanji & hints...")
+                status_lbl.config(text="Indexing 110 JLPT N5 Kanji & Furigana readings...")
             elif w < 260:
                 status_lbl.config(text="Preparing 800 N5 vocabulary words...")
             else:
-                status_lbl.config(text="Loading exam dialogues & progress profile...")
+                status_lbl.config(text="Loading exam dialogues & context traps...")
 
-            step = random.choice([3, 5, 7, 14, 22])
-            delay = random.choices([18, 28, 45, 160], weights=[40, 35, 15, 10])[0]
+            step = random.choice([4, 6, 9, 15, 22])
+            delay = random.choices([18, 28, 45, 140], weights=[40, 35, 15, 10])[0]
             self.root.after(delay, lambda: animate_bar(min(320, w + step)))
 
         animate_bar()
@@ -237,6 +292,7 @@ class KanaFlowApp:
                 winsound.PlaySound(wav_path, winsound.SND_FILENAME | winsound.SND_ASYNC)
             except Exception:
                 pass
+
     def confirm_quit_modal(self):
         if self.modal_overlay:
             return
@@ -245,6 +301,7 @@ class KanaFlowApp:
 
         self.modal_overlay = tk.Frame(self.root, bg=t["bg"])
         self.modal_overlay.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.sync_floating_btn_bg()
 
         box = tk.Frame(self.modal_overlay, bg=t["card"], padx=40, pady=30, highlightbackground=t["accent"], highlightthickness=2)
         box.place(relx=0.5, rely=0.5, anchor="center")
@@ -271,7 +328,7 @@ class KanaFlowApp:
         if self.modal_overlay:
             self.modal_overlay.destroy()
             self.modal_overlay = None
-
+            self.sync_floating_btn_bg()
     def handle_escape(self):
         if self.modal_overlay:
             self.close_quit_modal()
@@ -311,7 +368,7 @@ class KanaFlowApp:
                 pass
             self.toast_label = None
 
-    def show_transition_screen(self, title, subtitle, btn_text, next_cmd, accent_key="green"):
+    def show_transition_screen(self, title, subtitle, btn_text, next_cmd, accent_key="green", extra_btn=None):
         self.clear_ui()
         t = THEMES[self.theme]
         self.container.config(bg=t["bg"])
@@ -323,12 +380,23 @@ class KanaFlowApp:
         tk.Label(card, text=title, font=("Segoe UI", 22, "bold"), bg=t["card"], fg=t[accent_key]).pack(pady=(0, 10))
         tk.Label(card, text=subtitle, font=("Segoe UI", 12), bg=t["card"], fg=t["fg"], justify="center").pack(pady=(0, 25))
 
+        btn_box = tk.Frame(card, bg=t["card"])
+        btn_box.pack()
+
+        if extra_btn:
+            ex_txt, ex_cmd = extra_btn
+            tk.Button(
+                btn_box, text=ex_txt, font=("Segoe UI", 12, "bold"),
+                bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=20, pady=12, cursor="hand2",
+                command=ex_cmd
+            ).pack(side="left", padx=8)
+
         fg_btn = "#1e1e2e" if accent_key in ("green", "yellow") else "#ffffff"
         tk.Button(
-            card, text=btn_text, font=("Segoe UI", 13, "bold"),
-            bg=t[accent_key], fg=fg_btn, relief="flat", padx=28, pady=12, cursor="hand2",
+            btn_box, text=btn_text, font=("Segoe UI", 13, "bold"),
+            bg=t[accent_key], fg=fg_btn, relief="flat", padx=26, pady=12, cursor="hand2",
             command=next_cmd
-        ).pack()
+        ).pack(side="left", padx=8)
 
     def set_app_icon(self):
         try:
@@ -352,6 +420,7 @@ class KanaFlowApp:
             self._app_icon = rounded
         except Exception:
             pass
+
     def load_brush_icon(self, names, size=32, fallback_color="#ef4444", is_minus=False):
         for fname in names:
             path = os.path.join(BASE_DIR, fname)
@@ -445,16 +514,19 @@ class KanaFlowApp:
         if not hasattr(self, "close_btn"):
             return
         t = THEMES[self.theme]
-        has_header = any(
-            isinstance(w, tk.Frame) and w.cget("bg") == t["card"] and w.winfo_y() == 0
-            for w in self.container.winfo_children()
-        )
-        icon_bg = t["card"] if has_header else t["bg"]
+        if self.modal_overlay:
+            icon_bg = t["bg"]
+        else:
+            has_header = any(
+                isinstance(w, tk.Frame) and w.cget("bg") == t["card"] and w.winfo_y() == 0
+                for w in self.container.winfo_children()
+            )
+            icon_bg = t["card"] if has_header else t["bg"]
         self.close_btn.config(bg=icon_bg)
         self.min_btn.config(bg=icon_bg)
 
     def on_mouse_move_top(self, event):
-        if not self.is_fullscreen or self.modal_overlay:
+        if not self.is_fullscreen:
             return
         near_top_right = (event.y_root <= 24) and (event.x_root >= self.root.winfo_width() - 140)
         if near_top_right and not self.close_btn_visible:
@@ -488,6 +560,7 @@ class KanaFlowApp:
                 pass
         return {
             "username": "", "theme": "light", "fullscreen": False, "sound": True,
+            "auto_update": False, "streak": 1, "last_active_date": "",
             "mastery_threshold": 2.2, "unlocked_stages": [], "learned_chars": [],
             "stats": {}, "kanji_mastered": [], "vocab_mastered": [], "history": []
         }
@@ -568,20 +641,20 @@ class KanaFlowApp:
             if not name:
                 self.show_toast("Please enter your name first.", "red")
                 return
-            unlocked = {0, 4}
+            unlocked = {0, 5}
             learned = set()
             for i in range(hira_var.get()):
                 for ch in STAGES[i]["chars"]:
                     learned.add(ch)
             for i in range(hira_var.get() + 1):
-                if i <= 3:
+                if i <= 4:
                     unlocked.add(i)
             for j in range(kata_var.get()):
-                for ch in STAGES[j + 4]["chars"]:
+                for ch in STAGES[j + 5]["chars"]:
                     learned.add(ch)
             for j in range(kata_var.get() + 1):
-                if j + 4 <= 7:
-                    unlocked.add(j + 4)
+                if j + 5 <= 9:
+                    unlocked.add(j + 5)
 
             self.profile["username"] = name
             self.profile["unlocked_stages"] = sorted(list(unlocked))
@@ -597,19 +670,38 @@ class KanaFlowApp:
         t = THEMES[self.theme]
         header = tk.Frame(self.container, bg=t["card"], pady=12, padx=20)
         header.pack(fill="x")
+
         if back_cmd:
             tk.Button(header, text="← Menu", font=("Segoe UI", 10, "bold"), bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=back_cmd).pack(side="right", padx=(0, 105))
         self.root.after(10, self.sync_floating_btn_bg)
 
         h_pct, k_pct, kj_pct, vc_pct = self.get_all_percentages()
+        streak_days = self.profile.get("streak", 1)
+
         tk.Label(header, text=f"KanaFlow  |  {self.profile['username']}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["accent"]).pack(side="left")
 
+        if self.update_available:
+            ver_txt = f"⚠️ Need Update ({self.remote_version})"
+            ver_fg = t["yellow"]
+            ver_cmd = lambda: self.trigger_in_app_update(silent=False)
+        else:
+            ver_txt = f"{APP_VERSION} • Latest ✓"
+            ver_fg = t["subtext"]
+            ver_cmd = lambda: self.show_toast(f"You are running the latest version ({APP_VERSION})!", "green", 2200)
+
+        tk.Button(
+            header, text=ver_txt, font=("Segoe UI", 8, "bold"),
+            bg=t["btn_bg"], fg=ver_fg, relief="flat", padx=8, pady=3, cursor="hand2",
+            command=ver_cmd
+        ).pack(side="left", padx=(10, 4))
+
         badges = tk.Frame(header, bg=t["card"])
-        badges.pack(side="left", padx=18)
-        tk.Label(badges, text=f"Hiragana: {h_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["green"], padx=8, pady=4).pack(side="left", padx=4)
-        tk.Label(badges, text=f"Katakana: {k_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["yellow"], padx=8, pady=4).pack(side="left", padx=4)
-        tk.Label(badges, text=f"N5 Kanji: {kj_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["purple"], padx=8, pady=4).pack(side="left", padx=4)
-        tk.Label(badges, text=f"N5 Vocab: {vc_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["accent"], padx=8, pady=4).pack(side="left", padx=4)
+        badges.pack(side="left", padx=10)
+        tk.Label(badges, text=f"🔥 {streak_days}d", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["yellow"], padx=7, pady=4).pack(side="left", padx=3)
+        tk.Label(badges, text=f"Hira: {h_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["green"], padx=7, pady=4).pack(side="left", padx=3)
+        tk.Label(badges, text=f"Kata: {k_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["yellow"], padx=7, pady=4).pack(side="left", padx=3)
+        tk.Label(badges, text=f"Kanji: {kj_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["purple"], padx=7, pady=4).pack(side="left", padx=3)
+        tk.Label(badges, text=f"Vocab: {vc_pct}%", font=("Segoe UI", 9, "bold"), bg=t["btn_bg"], fg=t["accent"], padx=7, pady=4).pack(side="left", padx=3)
 
     def switch_tab(self, tab_name):
         self.play_sound("click")
@@ -623,14 +715,14 @@ class KanaFlowApp:
         self.build_top_header()
 
         nav_bar = tk.Frame(self.container, bg=t["bg"])
-        nav_bar.pack(fill="x", padx=35, pady=(15, 10))
+        nav_bar.pack(fill="x", padx=35, pady=(12, 8))
 
         tabs = [
-            ("lessons", "📖 Kana"),
+            ("lessons", "📖 Kana (10 Stages)"),
             ("words", "🎌 Vocab (800)"),
             ("kanji", "🈳 Kanji (110)"),
-            ("reading", "💬 Sentences & Dialogues"),
-            ("mixed", "🌀 Mixed Review"),
+            ("reading", "💬 Reading & Context"),
+            ("mixed", "🌀 Custom Speed Drill"),
             ("guide", "🧭 Study Guide"),
             ("settings", "⚙️ Settings")
         ]
@@ -640,9 +732,9 @@ class KanaFlowApp:
                 nav_bar, text=label, font=("Segoe UI", 10, "bold"),
                 bg=t["accent"] if is_active else t["card"],
                 fg="#ffffff" if is_active else t["subtext"],
-                relief="flat", padx=12, pady=8, cursor="hand2",
+                relief="flat", padx=11, pady=7, cursor="hand2",
                 command=lambda k=key: self.switch_tab(k)
-            ).pack(side="left", padx=(0, 6))
+            ).pack(side="left", padx=(0, 5))
 
         if self.active_tab == "lessons":
             self.render_lessons_tab(t)
@@ -660,53 +752,53 @@ class KanaFlowApp:
             self.render_settings_tab(t)
 
     def render_lessons_tab(self, t):
-        unlocked = self.profile.get("unlocked_stages", [0])
+        unlocked = self.profile.get("unlocked_stages", [0, 5])
         tk.Label(
             self.container,
             text=f"💡 Complete 5-char micro-lessons OR master stage characters under {MASTERY_THRESHOLD}s in Speed Drill to unlock next stages.",
-            font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["accent"], padx=15, pady=8
-        ).pack(fill="x", padx=35, pady=(0, 8))
+            font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["accent"], padx=15, pady=6
+        ).pack(fill="x", padx=35, pady=(0, 6))
 
         stages_frame = tk.Frame(self.container, bg=t["bg"])
-        stages_frame.pack(padx=35, fill="x", pady=4)
+        stages_frame.pack(padx=35, fill="x", pady=2)
 
         for idx, st in enumerate(STAGES):
             is_open = idx in unlocked
             bg_c = t["card"] if is_open else t["btn_bg"]
             fg_c = t["fg"] if is_open else t["subtext"]
 
-            row = tk.Frame(stages_frame, bg=bg_c, padx=16, pady=9)
-            row.pack(fill="x", pady=4)
-            tk.Label(row, text=f"{st['title']}  ({len(st['chars'])} chars)", font=("Segoe UI", 11, "bold"), bg=bg_c, fg=fg_c).pack(side="left")
+            row = tk.Frame(stages_frame, bg=bg_c, padx=14, pady=5)
+            row.pack(fill="x", pady=2)
+            tk.Label(row, text=f"{st['title']}  ({len(st['chars'])} chars)", font=("Segoe UI", 10, "bold"), bg=bg_c, fg=fg_c).pack(side="left")
 
             if is_open:
                 tk.Button(
                     row, text="⚡ Speed Drill", font=("Segoe UI", 9, "bold"),
-                    bg=t["green"], fg="#1e1e2e", relief="flat", padx=10, pady=3, cursor="hand2",
+                    bg=t["green"], fg="#1e1e2e", relief="flat", padx=10, pady=2, cursor="hand2",
                     command=lambda s=idx: self.show_mark_uncertain_screen(s)
                 ).pack(side="right", padx=4)
                 tk.Button(
                     row, text="📖 Learn Lesson", font=("Segoe UI", 9, "bold"),
-                    bg=t["accent"], fg="#ffffff", relief="flat", padx=10, pady=3, cursor="hand2",
+                    bg=t["accent"], fg="#ffffff", relief="flat", padx=10, pady=2, cursor="hand2",
                     command=lambda s=idx: self.start_lesson(s)
                 ).pack(side="right", padx=4)
             else:
                 tk.Button(
                     row, text="🔓 Unlock Now", font=("Segoe UI", 9, "bold"),
-                    bg=t["btn_active"], fg=t["yellow"], relief="flat", padx=10, pady=3, cursor="hand2",
+                    bg=t["btn_active"], fg=t["yellow"], relief="flat", padx=10, pady=2, cursor="hand2",
                     command=lambda s=idx: self.manual_unlock_stage(s)
                 ).pack(side="right", padx=4)
                 tk.Label(row, text="LOCKED 🔒", font=("Segoe UI", 9, "bold"), bg=bg_c, fg=t["subtext"]).pack(side="right", padx=8)
 
     def manual_unlock_stage(self, stage_idx):
-        unlocked = self.profile.setdefault("unlocked_stages", [0])
+        unlocked = self.profile.setdefault("unlocked_stages", [0, 5])
         if stage_idx not in unlocked:
             unlocked.append(stage_idx)
             self.save_profile()
             self.show_dashboard()
 
     def get_unlocked_words(self, filter_type="hiragana"):
-        unlocked = self.profile.get("unlocked_stages", [0])
+        unlocked = self.profile.get("unlocked_stages", [0, 5])
         return [w for w in N5_VOCABULARY if w["req_stage"] in unlocked and w["type"] == filter_type]
 
     def render_words_tab(self, t):
@@ -715,11 +807,13 @@ class KanaFlowApp:
 
         h_words = self.get_unlocked_words("hiragana")
         k_words = self.get_unlocked_words("katakana")
+        tot_h = sum(1 for w in N5_VOCABULARY if w["type"] == "hiragana")
+        tot_k = sum(1 for w in N5_VOCABULARY if w["type"] == "katakana")
 
-        tk.Label(card, text="JLPT N5 Complete Vocabulary Trainer (800 Core Words)", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
+        tk.Label(card, text=f"JLPT N5 Complete Vocabulary Trainer ({tot_h + tot_k} Core Words)", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
         tk.Label(
             card,
-            text=f"Unlocked: {len(h_words)} Hiragana Words  •  {len(k_words)} Katakana Words\n(Mastered words count directly toward your N5 Vocab % badge!)",
+            text=f"Currently Unlocked: {len(h_words)} / {tot_h} Hiragana Words  •  {len(k_words)} / {tot_k} Katakana Words\n(Mastered words count directly toward your N5 Vocab % badge!)",
             font=("Segoe UI", 11), bg=t["card"], fg=t["subtext"], justify="left"
         ).pack(anchor="w", pady=(6, 20))
 
@@ -743,7 +837,7 @@ class KanaFlowApp:
     def render_kanji_tab(self, t):
         tk.Label(
             self.container,
-            text="🈳 Master all 110 essential JLPT N5 Kanji in 5-Kanji micro-lessons with visual memory hints!",
+            text="🈳 Master all 110 JLPT N5 Kanji: 5-Kanji micro-lessons + 30-question Speed Checks & Full Stage Speed Drills!",
             font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["purple"], padx=15, pady=8
         ).pack(fill="x", padx=35, pady=(0, 10))
 
@@ -757,7 +851,7 @@ class KanaFlowApp:
             tk.Label(row, text=k_stage["title"], font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(side="left")
 
             tk.Button(
-                row, text="⚡ Kanji Drill", font=("Segoe UI", 10, "bold"),
+                row, text="⚡ Kanji Speed Drill", font=("Segoe UI", 10, "bold"),
                 bg=t["green"], fg="#1e1e2e", relief="flat", padx=14, pady=5, cursor="hand2",
                 command=lambda s=idx: self.start_kanji_drill(s)
             ).pack(side="right", padx=5)
@@ -768,16 +862,21 @@ class KanaFlowApp:
                 command=lambda s=idx: self.start_kanji_lesson(s)
             ).pack(side="right", padx=5)
     def render_reading_tab(self, t):
-        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=28)
+        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=26)
         card.pack(padx=35, pady=15, fill="x")
 
         s_done = len(self.profile.get("sentences_mastered", []))
         d_done = len(self.profile.get("dialogues_mastered", []))
+        c_done = len(self.profile.get("context_mastered", []))
 
-        tk.Label(card, text="💬 JLPT N5 Sentence Translation & Exam Dialogues", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
+        tk.Label(card, text="💬 JLPT N5 Reading, Exam Dialogues & Context Traps", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
         tk.Label(
             card,
-            text=f"Translate real Japanese sentences and JLPT N5 exam conversations in your head first,\nthen reveal the answer and mark whether you got it right!\n\nCompleted: {s_done}/{len(N5_SENTENCES)} Sentences   •   {d_done}/{len(N5_DIALOGUES)} Exam Dialogues",
+            text=(
+                "Practice reading Japanese with toggleable Furigana, or test yourself on Context Reading Pairs\n"
+                "where the same Kanji changes reading depending on context (e.g., 一日 → ついたち vs いちにち)!\n\n"
+                f"Progress: {s_done}/{len(N5_SENTENCES)} Sentences  •  {d_done}/{len(N5_DIALOGUES)} Dialogues  •  {c_done}/{len(N5_CONTEXT_PAIRS)} Context Pairs"
+            ),
             font=("Segoe UI", 11), bg=t["card"], fg=t["subtext"], justify="left"
         ).pack(anchor="w", pady=(8, 22))
 
@@ -785,17 +884,116 @@ class KanaFlowApp:
         btn_row.pack(anchor="w")
 
         tk.Button(
-            btn_row, text=f"📝 Practice Sentence Translation ({len(N5_SENTENCES)}) ▶", font=("Segoe UI", 12, "bold"),
-            bg=t["accent"], fg="#ffffff", relief="flat", padx=20, pady=11, cursor="hand2",
+            btn_row, text=f"📝 Sentences ({len(N5_SENTENCES)}) ▶", font=("Segoe UI", 11, "bold"),
+            bg=t["accent"], fg="#ffffff", relief="flat", padx=18, pady=11, cursor="hand2",
             command=lambda: self.start_reading_session("sentences")
-        ).pack(side="left", padx=(0, 14))
+        ).pack(side="left", padx=(0, 12))
 
         tk.Button(
-            btn_row, text=f"🗣️ Practice N5 Exam Dialogues ({len(N5_DIALOGUES)}) ▶", font=("Segoe UI", 12, "bold"),
-            bg=t["purple"], fg="#1e1e2e", relief="flat", padx=20, pady=11, cursor="hand2",
+            btn_row, text=f"🗣️ Exam Dialogues ({len(N5_DIALOGUES)}) ▶", font=("Segoe UI", 11, "bold"),
+            bg=t["purple"], fg="#1e1e2e", relief="flat", padx=18, pady=11, cursor="hand2",
             command=lambda: self.start_reading_session("dialogues")
+        ).pack(side="left", padx=(0, 12))
+
+        tk.Button(
+            btn_row, text=f"⚖️ Context Reading Quiz ({len(N5_CONTEXT_PAIRS)}) ▶", font=("Segoe UI", 11, "bold"),
+            bg=t["yellow"], fg="#1e1e2e", relief="flat", padx=18, pady=11, cursor="hand2",
+            command=self.start_context_quiz
         ).pack(side="left")
 
+    def start_context_quiz(self):
+        self.ctx_idx = 0
+        self.ctx_revealed = False
+        self.render_context_card()
+
+    def render_context_card(self):
+        self.clear_ui()
+        t = THEMES[self.theme]
+        self.container.config(bg=t["bg"])
+        self.build_top_header(back_cmd=self.show_dashboard)
+
+        pair = N5_CONTEXT_PAIRS[self.ctx_idx]
+        total = len(N5_CONTEXT_PAIRS)
+
+        tk.Label(
+            self.container,
+            text=f"⚖️ Context Reading Quiz: '{pair['target']}'   ({self.ctx_idx + 1} / {total})",
+            font=("Segoe UI", 15, "bold"), bg=t["bg"], fg=t["yellow"]
+        ).pack(pady=(14, 6))
+
+        tk.Label(
+            self.container,
+            text="Read both sentences aloud in your head first, paying attention to how the reading changes!",
+            font=("Segoe UI", 10, "italic"), bg=t["bg"], fg=t["subtext"]
+        ).pack(pady=(0, 8))
+
+        box = tk.Frame(self.container, bg=t["card"], padx=28, pady=16, width=820)
+        box.pack(pady=4)
+
+        tk.Label(box, text="Sentence A:", font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["accent"]).pack(anchor="w")
+        c_a = render_furigana_canvas(box, [pair["sentence_a"]], t, show_furigana=self.ctx_revealed, font_size=19, max_width=760, align="left")
+        c_a.pack(anchor="w")
+        if self.ctx_revealed:
+            tk.Label(box, text=f"Reading A: {pair['reading_a']}   |   {pair['en_a']}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["green"]).pack(anchor="w", pady=(0, 8))
+
+        tk.Frame(box, bg=t["btn_bg"], height=2).pack(fill="x", pady=8)
+
+        tk.Label(box, text="Sentence B:", font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["purple"]).pack(anchor="w")
+        c_b = render_furigana_canvas(box, [pair["sentence_b"]], t, show_furigana=self.ctx_revealed, font_size=19, max_width=760, align="left")
+        c_b.pack(anchor="w")
+        if self.ctx_revealed:
+            tk.Label(box, text=f"Reading B: {pair['reading_b']}   |   {pair['en_b']}", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["green"]).pack(anchor="w", pady=(0, 8))
+            tk.Label(box, text=f"💡 {pair['tip']}", font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["yellow"], wraplength=760, justify="left").pack(anchor="w", pady=(4, 0))
+
+        if not self.ctx_revealed:
+            tk.Button(
+                self.container, text="👁️ Reveal Both Readings Together", font=("Segoe UI", 12, "bold"),
+                bg=t["yellow"], fg="#1e1e2e", relief="flat", padx=24, pady=10, cursor="hand2",
+                command=self.reveal_context_pair
+            ).pack(pady=14)
+        else:
+            eval_row = tk.Frame(self.container, bg=t["bg"])
+            eval_row.pack(pady=12)
+
+            tk.Button(
+                eval_row, text="↻ Practice Again Later", font=("Segoe UI", 11, "bold"),
+                bg=t["red"], fg="#ffffff", relief="flat", padx=20, pady=9, cursor="hand2",
+                command=lambda: self.finish_context_pair(False)
+            ).pack(side="left", padx=10)
+
+            tk.Button(
+                eval_row, text="✓ Got Both Readings Right!", font=("Segoe UI", 11, "bold"),
+                bg=t["green"], fg="#1e1e2e", relief="flat", padx=20, pady=9, cursor="hand2",
+                command=lambda: self.finish_context_pair(True)
+            ).pack(side="left", padx=10)
+
+    def reveal_context_pair(self):
+        self.play_sound("click")
+        self.ctx_revealed = True
+        self.render_context_card()
+
+    def finish_context_pair(self, got_it):
+        mastered = self.profile.setdefault("context_mastered", [])
+        if got_it:
+            self.play_sound("correct")
+            if self.ctx_idx not in mastered:
+                mastered.append(self.ctx_idx)
+                self.save_profile()
+        else:
+            self.play_sound("wrong")
+
+        if self.ctx_idx + 1 < len(N5_CONTEXT_PAIRS):
+            self.ctx_idx += 1
+            self.ctx_revealed = False
+            self.render_context_card()
+        else:
+            self.show_transition_screen(
+                "Context Pairs Complete! 🎉",
+                "You reviewed all JLPT N5 context reading traps!",
+                "Back to Menu",
+                self.show_dashboard,
+                "green"
+            )
     def start_reading_session(self, mode):
         self.reading_mode = mode
         self.reading_list = list(N5_SENTENCES if mode == "sentences" else N5_DIALOGUES)
@@ -846,7 +1044,7 @@ class KanaFlowApp:
         if self.reading_mode == "sentences":
             f_canvas = render_furigana_canvas(
                 card, [item["jp"]], t, show_furigana=self.show_furigana,
-                font_size=22, max_width=760, align="center"
+                font_size=20, max_width=760, align="center"
             )
             f_canvas.pack(pady=(4, 8))
         else:
@@ -924,12 +1122,12 @@ class KanaFlowApp:
         tk.Label(card, text="🧭 Complete JLPT N5 Roadmap (Step-by-Step Study Guide)", font=("Segoe UI", 16, "bold"), bg=t["card"], fg=t["accent"]).pack(anchor="w", pady=(0, 10))
 
         steps = [
-            ("Step 1: Master Hiragana (Stages 1–4)", "Start in 'Kana' tab. Complete all 5-char micro-lessons and reach 100% Hiragana. Unlocks Hiragana Hard Mode."),
-            ("Step 2: Master Katakana (Stages 5–8)", "Complete all Katakana lessons so you can read loanwords (Menu items, signs, tech). Unlocks Katakana Hard Mode."),
-            ("Step 3: Build Core Vocabulary (Vocab 800)", "Practice Hiragana & Katakana words daily until you recognize the 800 core JLPT N5 words automatically."),
-            ("Step 4: Learn All 110 N5 Kanji (Kanji 110)", "Study 5 Kanji at a time using the visual hints, then pass each stage's Kanji Drill."),
-            ("Step 5: Grammar & Reading Comprehension", "Go to 'Sentences & Dialogues'. Translate each sentence mentally before revealing the answer and grammar note."),
-            ("Step 6: Daily Mixed Reflex Review", "Use 'Mixed Review' with Hard Mode & Reverse Mode enabled until your average speed is under 2.0 seconds!")
+            ("Step 1: Master Hiragana & Combos (Stages 1–5)", "Complete all basic, Dakuten, and 33 Yōon combo lessons to reach 100% Hiragana."),
+            ("Step 2: Master Katakana & Combos (Stages 6–10)", "Complete all Katakana lessons including all 33 Yōon loanword combos."),
+            ("Step 3: Build Core Vocabulary (Vocab 800)", "Practice Hiragana & Katakana words daily until you recognize all core JLPT N5 words."),
+            ("Step 4: Learn All 110 N5 Kanji (Kanji 110)", "Study 5 Kanji at a time with 30-question speed checks, then pass each stage's Kanji Speed Drill."),
+            ("Step 5: Reading, Dialogues & Context Traps", "Practice Sentences, Exam Dialogues, and Context Reading Pairs with toggleable Furigana."),
+            ("Step 6: Custom Mixed Speed Drill", "Select Hiragana, Katakana, and Kanji together in Custom Speed Drill for exam-level reflex speed!")
         ]
         for title, desc in steps:
             row = tk.Frame(card, bg=t["btn_bg"], padx=14, pady=7)
@@ -937,19 +1135,44 @@ class KanaFlowApp:
             tk.Label(row, text=title, font=("Segoe UI", 11, "bold"), bg=t["btn_bg"], fg=t["green"]).pack(anchor="w")
             tk.Label(row, text=desc, font=("Segoe UI", 10), bg=t["btn_bg"], fg=t["fg"], justify="left").pack(anchor="w")
     def render_mixed_tab(self, t):
-        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=30)
+        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=26)
         card.pack(padx=35, pady=15, fill="x")
 
-        mixed_items = self.build_mixed_pool()
-        tk.Label(card, text="🌀 Mixed Review (Only Truly Learned Characters & Kanji)", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
+        if not hasattr(self, "mix_inc_hira"):
+            self.mix_inc_hira = tk.BooleanVar(value=True)
+            self.mix_inc_kata = tk.BooleanVar(value=True)
+            self.mix_inc_kanji = tk.BooleanVar(value=True)
+
+        tk.Label(card, text="🌀 Custom Mixed Speed Drill (Choose What to Practice)", font=("Segoe UI", 18, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w")
         tk.Label(
             card,
-            text=f"Tests you strictly on the Hiragana, Katakana, and N5 Kanji you have actually completed or mastered\n({len(mixed_items)} learned items ready for mixed recall)!",
-            font=("Segoe UI", 11), bg=t["card"], fg=t["subtext"], justify="left"
-        ).pack(anchor="w", pady=(8, 22))
+            text="Select which learned categories you want included in your custom reflex speed drill:",
+            font=("Segoe UI", 11), bg=t["card"], fg=t["subtext"]
+        ).pack(anchor="w", pady=(6, 14))
+
+        chk_row = tk.Frame(card, bg=t["card"])
+        chk_row.pack(anchor="w", pady=(0, 18))
+
+        tk.Checkbutton(
+            chk_row, text="🌸 Learned Hiragana", variable=self.mix_inc_hira,
+            font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["green"], selectcolor=t["btn_bg"],
+            activebackground=t["card"], cursor="hand2"
+        ).pack(side="left", padx=(0, 20))
+
+        tk.Checkbutton(
+            chk_row, text="⚡ Learned Katakana", variable=self.mix_inc_kata,
+            font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["yellow"], selectcolor=t["btn_bg"],
+            activebackground=t["card"], cursor="hand2"
+        ).pack(side="left", padx=(0, 20))
+
+        tk.Checkbutton(
+            chk_row, text="🈳 Mastered N5 Kanji", variable=self.mix_inc_kanji,
+            font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["purple"], selectcolor=t["btn_bg"],
+            activebackground=t["card"], cursor="hand2"
+        ).pack(side="left")
 
         tk.Button(
-            card, text=f"🌀 Start Mixed Drill ({len(mixed_items)} Learned Items) ▶", font=("Segoe UI", 13, "bold"),
+            card, text="⚡ Start Custom Mixed Speed Drill ▶", font=("Segoe UI", 13, "bold"),
             bg=t["accent"], fg="#ffffff", relief="flat", padx=25, pady=12, cursor="hand2",
             command=self.start_mixed_drill
         ).pack(anchor="w")
@@ -972,6 +1195,52 @@ class KanaFlowApp:
         self.profile["sound"] = self.sound_enabled.get()
         self.save_profile()
 
+    def toggle_auto_update(self):
+        self.profile["auto_update"] = self.auto_update_enabled.get()
+        self.save_profile()
+
+    def trigger_in_app_update(self, silent=False):
+        try:
+            import updater
+            if not silent:
+                self.show_toast("Downloading latest update from GitHub...", "accent", 2500)
+            updater.run_update()
+            self.save_profile()
+            self.show_transition_screen(
+                "Update Installed! 🎉",
+                "KanaFlow has been updated to the latest version.\nPlease restart the app to apply all new features!",
+                "Close & Restart Now",
+                self.root.destroy,
+                "green"
+            )
+        except Exception as e:
+            if not silent:
+                self.show_toast(f"Update error: {e}", "red", 3500)
+
+    def confirm_in_app_uninstall(self):
+        self.show_transition_screen(
+            "Uninstall KanaFlow? ⚠️",
+            "This will remove the Desktop shortcut, audio cache, and all KanaFlow files.\nAre you sure you want to completely uninstall?",
+            "Yes, Uninstall Completely",
+            self.execute_in_app_uninstall,
+            "red",
+            extra_btn=("Cancel", self.show_dashboard)
+        )
+
+    def execute_in_app_uninstall(self):
+        import subprocess
+        bat_path = os.path.join(BASE_DIR, "Uninstall_KanaFlow.bat")
+        if os.path.exists(bat_path):
+            subprocess.Popen(["cmd.exe", "/c", bat_path], cwd=BASE_DIR)
+            self.root.destroy()
+        else:
+            try:
+                import uninstaller
+                uninstaller.run_uninstall()
+                self.root.destroy()
+            except Exception as e:
+                self.show_toast(f"Uninstall error: {e}", "red", 3000)
+
     def update_username(self, new_name_var):
         new_name = new_name_var.get().strip()
         if not new_name:
@@ -983,109 +1252,59 @@ class KanaFlowApp:
         self.save_profile()
         self.show_dashboard()
         self.show_toast("Username updated! ✓", "green", 2800)
-
     def render_settings_tab(self, t):
-        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=16)
-        card.pack(padx=35, pady=6, fill="x")
+        card = tk.Frame(self.container, bg=t["card"], padx=35, pady=12)
+        card.pack(padx=35, pady=4, fill="x")
 
-        tk.Label(card, text="👤 Profile Username", font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(0, 5))
+        tk.Label(card, text="👤 Profile Username", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(0, 3))
         user_row = tk.Frame(card, bg=t["card"])
-        user_row.pack(anchor="w", pady=(0, 10))
+        user_row.pack(anchor="w", pady=(0, 8))
 
         name_var = tk.StringVar(value=self.profile.get("username", ""))
-        name_box = tk.Entry(
-            user_row, textvariable=name_var, font=("Segoe UI", 11), width=24,
-            bg=t["btn_bg"], fg=t["fg"], insertbackground=t["fg"], relief="flat"
-        )
-        name_box.pack(side="left", ipady=5, padx=(0, 10))
+        tk.Entry(user_row, textvariable=name_var, font=("Segoe UI", 10), width=22, bg=t["btn_bg"], fg=t["fg"], insertbackground=t["fg"], relief="flat").pack(side="left", ipady=4, padx=(0, 8))
+        tk.Button(user_row, text="Save Name ✓", font=("Segoe UI", 9, "bold"), bg=t["green"], fg="#1e1e2e", relief="flat", padx=12, pady=4, cursor="hand2", command=lambda: self.update_username(name_var)).pack(side="left")
 
-        tk.Button(
-            user_row, text="Save Name ✓", font=("Segoe UI", 10, "bold"),
-            bg=t["green"], fg="#1e1e2e", relief="flat", padx=14, pady=5, cursor="hand2",
-            command=lambda: self.update_username(name_var)
-        ).pack(side="left")
-
-        tk.Label(card, text="🎨 Appearance & Battery Saving", font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(2, 5))
+        tk.Label(card, text="🎨 Appearance & Display", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(2, 3))
         theme_row = tk.Frame(card, bg=t["card"])
-        theme_row.pack(anchor="w", pady=(0, 10))
+        theme_row.pack(anchor="w", pady=(0, 8))
 
-        for label, key in [("☀️ Light Mode", "light"), ("🌙 Dark Mode", "dark"), ("🖤 OLED Pure Black (Battery Saver)", "oled")]:
+        for label, key in [("☀️ Light", "light"), ("🌙 Dark", "dark"), ("🖤 OLED Black", "oled")]:
             is_sel = self.theme == key
-            tk.Button(
-                theme_row, text=label, font=("Segoe UI", 10, "bold"),
-                bg=t["accent"] if is_sel else t["btn_bg"],
-                fg="#ffffff" if is_sel else t["fg"],
-                relief="flat", padx=14, pady=5, cursor="hand2",
-                command=lambda m=key: self.set_theme(m)
-            ).pack(side="left", padx=(0, 10))
+            tk.Button(theme_row, text=label, font=("Segoe UI", 9, "bold"), bg=t["accent"] if is_sel else t["btn_bg"], fg="#ffffff" if is_sel else t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=lambda m=key: self.set_theme(m)).pack(side="left", padx=(0, 8))
 
-        tk.Label(card, text="🖥️ Display Mode (Saved Automatically)", font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(2, 5))
-        disp_row = tk.Frame(card, bg=t["card"])
-        disp_row.pack(anchor="w", pady=(0, 10))
-
-        for d_lbl, d_state in [("🪟 Windowed Mode (Maximized)", False), ("🖥️ Fullscreen Mode", True)]:
+        for d_lbl, d_state in [("🪟 Windowed", False), ("🖥️ Fullscreen", True)]:
             is_d = self.is_fullscreen == d_state
-            tk.Button(
-                disp_row, text=d_lbl, font=("Segoe UI", 10, "bold"),
-                bg=t["accent"] if is_d else t["btn_bg"],
-                fg="#ffffff" if is_d else t["fg"],
-                relief="flat", padx=14, pady=5, cursor="hand2",
-                command=lambda st=d_state: self.set_fullscreen_mode(st)
-            ).pack(side="left", padx=(0, 10))
+            tk.Button(theme_row, text=d_lbl, font=("Segoe UI", 9, "bold"), bg=t["accent"] if is_d else t["btn_bg"], fg="#ffffff" if is_d else t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=lambda st=d_state: self.set_fullscreen_mode(st)).pack(side="left", padx=(0, 8))
 
-        tk.Label(card, text="⚡ Drill Modes & Audio", font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(2, 4))
-        tk.Checkbutton(
-            card, text="🔄 Reverse Mode (Show Romaji 'su' → Pick Kana 'す')", variable=self.reverse_mode,
-            font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["accent"], selectcolor=t["btn_bg"],
-            activebackground=t["card"], cursor="hand2"
-        ).pack(anchor="w", pady=2)
+        tk.Label(card, text="⚡ Drill Modes, Audio & Updates", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(2, 2))
+        tk.Checkbutton(card, text="🔄 Reverse Mode (Show Romaji 'su' → Pick Kana 'す')", variable=self.reverse_mode, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["accent"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2").pack(anchor="w")
+        tk.Checkbutton(card, text="🔊 Subtle Key & Feedback Sound Effects", variable=self.sound_enabled, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["fg"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2", command=self.toggle_sound).pack(anchor="w")
+        tk.Checkbutton(card, text="🔄 Auto-Update on Launch (Keeps your progress safe)", variable=self.auto_update_enabled, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["green"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2", command=self.toggle_auto_update).pack(anchor="w")
 
-        tk.Checkbutton(
-            card, text="🔊 Subtle Key & Feedback Sound Effects", variable=self.sound_enabled,
-            font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["fg"], selectcolor=t["btn_bg"],
-            activebackground=t["card"], cursor="hand2", command=self.toggle_sound
-        ).pack(anchor="w", pady=2)
-
-        unlocked = self.profile.get("unlocked_stages", [0])
-        h_ready = 3 in unlocked
-        k_ready = 7 in unlocked
+        unlocked = self.profile.get("unlocked_stages", [0, 5])
+        h_ready = 4 in unlocked
+        k_ready = 9 in unlocked
         if h_ready or k_ready:
             ready_txt = "Hiragana & Katakana" if (h_ready and k_ready) else ("Hiragana" if h_ready else "Katakana")
-            tk.Checkbutton(
-                card, text=f"🔥 Hard Mode (Look-Alike Traps Active for: {ready_txt})", variable=self.hard_mode,
-                font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["red"], selectcolor=t["btn_bg"],
-                activebackground=t["card"], cursor="hand2"
-            ).pack(anchor="w", pady=2)
+            tk.Checkbutton(card, text=f"🔥 Hard Mode (Look-Alike Traps Active for: {ready_txt})", variable=self.hard_mode, font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["red"], selectcolor=t["btn_bg"], activebackground=t["card"], cursor="hand2").pack(anchor="w")
         else:
             self.hard_mode.set(False)
-            tk.Label(
-                card,
-                text="🔒 Hard Mode (Unlocks independently when 46 Hiragana OR 46 Katakana are completed)",
-                font=("Segoe UI", 10, "bold"), bg=t["card"], fg=t["subtext"]
-            ).pack(anchor="w", pady=2)
+            tk.Label(card, text="🔒 Hard Mode (Unlocks when all Hiragana OR Katakana stages are completed)", font=("Segoe UI", 9, "bold"), bg=t["card"], fg=t["subtext"]).pack(anchor="w")
 
-        tk.Label(card, text="⏱ Target Mastery Speed Threshold", font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(6, 5))
+        tk.Label(card, text="⏱ Target Mastery Speed Threshold", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["fg"]).pack(anchor="w", pady=(4, 3))
         speed_row = tk.Frame(card, bg=t["card"])
-        speed_row.pack(anchor="w", pady=(0, 10))
+        speed_row.pack(anchor="w", pady=(0, 8))
 
         for lbl, sec in [("Relaxed (3.0s)", 3.0), ("Standard (2.2s)", 2.2), ("Fast Reflex (1.5s)", 1.5)]:
             is_cur = abs(MASTERY_THRESHOLD - sec) < 0.1
-            tk.Button(
-                speed_row, text=lbl, font=("Segoe UI", 10, "bold"),
-                bg=t["green"] if is_cur else t["btn_bg"],
-                fg="#1e1e2e" if is_cur else t["fg"],
-                relief="flat", padx=14, pady=5, cursor="hand2",
-                command=lambda v=sec: self.set_threshold(v)
-            ).pack(side="left", padx=(0, 10))
+            tk.Button(speed_row, text=lbl, font=("Segoe UI", 9, "bold"), bg=t["green"] if is_cur else t["btn_bg"], fg="#1e1e2e" if is_cur else t["fg"], relief="flat", padx=12, pady=4, cursor="hand2", command=lambda v=sec: self.set_threshold(v)).pack(side="left", padx=(0, 8))
 
         bottom_row = tk.Frame(card, bg=t["card"])
         bottom_row.pack(anchor="w", pady=(4, 0))
 
-        tk.Button(
-            bottom_row, text="📈 View Progress Line Chart", font=("Segoe UI", 10, "bold"),
-            bg=t["accent"], fg="#ffffff", relief="flat", padx=16, pady=7, cursor="hand2",
-            command=lambda: render_analytics_view(self.container, THEMES[self.theme], self.profile["history"], [], self.show_dashboard)
-        ).pack(side="left", padx=(0, 12))
+        tk.Button(bottom_row, text="📈 Progress Chart", font=("Segoe UI", 9, "bold"), bg=t["accent"], fg="#ffffff", relief="flat", padx=14, pady=6, cursor="hand2", command=lambda: render_analytics_view(self.container, THEMES[self.theme], self.profile["history"], [], self.show_dashboard)).pack(side="left", padx=(0, 10))
+        tk.Button(bottom_row, text="🔄 Check & Install Update", font=("Segoe UI", 9, "bold"), bg=t["green"], fg="#1e1e2e", relief="flat", padx=14, pady=6, cursor="hand2", command=lambda: self.trigger_in_app_update(silent=False)).pack(side="left", padx=(0, 10))
+        tk.Button(bottom_row, text="🗑️ Uninstall App", font=("Segoe UI", 9, "bold"), bg=t["red"], fg="#ffffff", relief="flat", padx=14, pady=6, cursor="hand2", command=self.confirm_in_app_uninstall).pack(side="left")
     def start_kanji_lesson(self, k_stage_idx):
         self.k_stage_idx = k_stage_idx
         all_k = N5_KANJI_STAGES[k_stage_idx]["items"]
@@ -1152,28 +1371,13 @@ class KanaFlowApp:
 
     def render_kanji_mini_checkup(self):
         if not self.k_quiz_queue:
-            k_prog = self.profile.setdefault("kanji_progress", {})
-            if self.k_chunk_idx + 1 < len(self.k_chunks):
-                self.k_chunk_idx += 1
-                k_prog[str(self.k_stage_idx)] = self.k_chunk_idx
-                self.save_profile()
-                self.show_transition_screen(
-                    "Kanji Part Mastered! 🌟",
-                    f"Great work! Ready for Kanji Part {self.k_chunk_idx + 1} of {len(self.k_chunks)}?",
-                    f"Start Kanji Part {self.k_chunk_idx + 1} →",
-                    self.start_kanji_chunk,
-                    "purple"
-                )
-            else:
-                k_prog[str(self.k_stage_idx)] = 0
-                self.save_profile()
-                self.show_transition_screen(
-                    "All Kanji Parts Complete! 🎉",
-                    "You've learned all Kanji in this stage.\nReady to test your recognition in the Full Stage Drill?",
-                    "Start Kanji Drill ⚡",
-                    lambda: self.start_kanji_drill(self.k_stage_idx),
-                    "green"
-                )
+            self.show_transition_screen(
+                "Mini Kanji Check Passed! 🎯",
+                "Now complete a 30-question Speed Check on these 5 Kanji\nto lock them into your reflex memory!",
+                "Start 30-Question Kanji Check ▶",
+                self.start_kanji_30_check,
+                "purple"
+            )
             return
 
         self.clear_ui()
@@ -1196,9 +1400,6 @@ class KanaFlowApp:
         def check_k_mini(pick):
             if pick == correct_str:
                 self.play_sound("correct")
-                mastered = self.profile.setdefault("kanji_mastered", [])
-                if item["kanji"] not in mastered:
-                    mastered.append(item["kanji"])
                 self.k_quiz_queue.pop(0)
             else:
                 self.play_sound("wrong")
@@ -1213,10 +1414,164 @@ class KanaFlowApp:
                 bg=t["btn_bg"], fg=t["btn_fg"], relief="flat", cursor="hand2",
                 command=lambda o=opt: check_k_mini(o)
             ).grid(row=i // 2, column=i % 2, padx=12, pady=10)
+    def start_kanji_30_check(self):
+        self.k30_count = 0
+        self.k30_errors = 0
+        self.k30_last = None
+        self.k30_pool = list(self.k_chunks[self.k_chunk_idx])
+        self.render_k30_ui()
+        self.next_k30_question()
 
+    def render_k30_ui(self):
+        self.clear_ui()
+        t = THEMES[self.theme]
+        self.container.config(bg=t["bg"])
+        self.build_top_header(back_cmd=self.stop_k30_and_menu)
+
+        self.k30_status = tk.Label(
+            self.container, text="30-Question Kanji Check  |  Question: 1 / 30  |  Mistakes: 0",
+            font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["purple"], padx=20, pady=8
+        )
+        self.k30_status.pack(pady=(20, 10))
+
+        self.k30_lbl = tk.Label(self.container, text="", font=("Segoe UI", 105, "bold"), bg=t["bg"], fg=t["fg"])
+        self.k30_lbl.pack(pady=10)
+
+        self.k30_fb = tk.Label(self.container, text="Press keys 1-4 or click an answer", font=("Segoe UI", 12, "bold"), bg=t["bg"], fg=t["subtext"])
+        self.k30_fb.pack(pady=8)
+
+        grid = tk.Frame(self.container, bg=t["bg"])
+        grid.pack(pady=10)
+
+        self.k30_buttons = []
+        for i in range(4):
+            btn = tk.Button(
+                grid, text="", font=("Segoe UI", 12, "bold"), width=24, height=2,
+                bg=t["btn_bg"], fg=t["btn_fg"], relief="flat", cursor="hand2",
+                command=lambda idx=i: self.check_k30_answer(idx)
+            )
+            btn.grid(row=i // 2, column=i % 2, padx=12, pady=8)
+            self.k30_buttons.append(btn)
+
+        for k in range(4):
+            self.root.bind(str(k + 1), lambda e, idx=k: self.check_k30_answer(idx))
+
+    def stop_k30_and_menu(self):
+        for k in ["1", "2", "3", "4"]:
+            self.root.unbind(k)
+        self.show_dashboard()
+
+    def next_k30_question(self):
+        if self.k30_count >= 30:
+            for k in ["1", "2", "3", "4"]:
+                self.root.unbind(k)
+            self.evaluate_k30_drill()
+            return
+
+        self.k30_count += 1
+        self.k30_status.config(text=f"30-Question Kanji Check  |  Question: {self.k30_count} / 30  |  Mistakes: {self.k30_errors}")
+
+        item = random.choice(self.k30_pool)
+        while item == self.k30_last and len(self.k30_pool) > 1:
+            item = random.choice(self.k30_pool)
+        self.k30_last = item
+        self.k30_curr = item
+
+        correct_str = f"{item['romaji']} ({item['meaning']})"
+        others = [f"{x['romaji']} ({x['meaning']})" for x in self.k30_pool if x != item]
+        opts = random.sample(others, min(3, len(others))) + [correct_str]
+        random.shuffle(opts)
+
+        self.k30_lbl.config(text=item["kanji"])
+        for i in range(4):
+            self.k30_buttons[i].config(text=opts[i])
+
+    def check_k30_answer(self, idx):
+        picked = self.k30_buttons[idx].cget("text")
+        correct_str = f"{self.k30_curr['romaji']} ({self.k30_curr['meaning']})"
+        t = THEMES[self.theme]
+
+        if picked == correct_str:
+            self.play_sound("correct")
+            self.k30_fb.config(text="Correct! ✓", fg=t["green"])
+        else:
+            self.play_sound("wrong")
+            self.k30_errors += 1
+            self.k30_fb.config(text=f"Wrong! {self.k30_curr['kanji']} is {correct_str}", fg=t["red"])
+        self.next_k30_question()
+
+    def evaluate_k30_drill(self):
+        errs = self.k30_errors
+        if errs >= 4:
+            self.show_transition_screen(
+                "Review Needed! 🔄",
+                f"You made {errs} mistakes out of 30.\nLet's review these 5 Kanji again before moving on!",
+                "Review Kanji Cards →",
+                self.start_kanji_chunk,
+                "red",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_kanji_30_check)
+            )
+            return
+
+        if errs == 3:
+            self.show_transition_screen(
+                "Are You Sure You Want to Continue? ⚠️",
+                "You made 3 mistakes out of 30.\nWe recommend practicing 30 questions once more, or you can continue.",
+                "Continue Anyway →",
+                self.complete_kanji_chunk,
+                "yellow",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_kanji_30_check)
+            )
+            return
+
+        if errs == 2:
+            self.show_transition_screen(
+                "Repeat Recommended 🔄",
+                "You made 2 mistakes out of 30.\nDoing one more 30-question round will make these Kanji rock-solid!",
+                "Continue to Next Part →",
+                self.complete_kanji_chunk,
+                "yellow",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_kanji_30_check)
+            )
+            return
+
+        title = "Part Mastered! 🌟" if errs == 0 else "Good Job! 👍"
+        msg = "Flawless 30/30! Zero mistakes!" if errs == 0 else "Great work! Only 1 mistake out of 30."
+        self.show_transition_screen(
+            title,
+            f"{msg}\nYour N5 Kanji percentage has been updated.",
+            "Continue →",
+            self.complete_kanji_chunk,
+            "green",
+            extra_btn=("Practice 30 Questions Again ↻", self.start_kanji_30_check)
+        )
+
+    def complete_kanji_chunk(self):
+        mastered = self.profile.setdefault("kanji_mastered", [])
+        for it in self.k_chunks[self.k_chunk_idx]:
+            if it["kanji"] not in mastered:
+                mastered.append(it["kanji"])
+
+        k_prog = self.profile.setdefault("kanji_progress", {})
+        if self.k_chunk_idx + 1 < len(self.k_chunks):
+            self.k_chunk_idx += 1
+            k_prog[str(self.k_stage_idx)] = self.k_chunk_idx
+            self.save_profile()
+            self.start_kanji_chunk()
+        else:
+            k_prog[str(self.k_stage_idx)] = 0
+            self.save_profile()
+            self.show_transition_screen(
+                "All Kanji Parts Complete! 🎉",
+                "You've mastered all Kanji in this stage.\nReady for the timed Kanji Speed Drill?",
+                "Start Kanji Speed Drill ⚡",
+                lambda: self.start_kanji_drill(self.k_stage_idx),
+                "green"
+            )
     def start_kanji_drill(self, k_stage_idx):
         self.k_pool = N5_KANJI_STAGES[k_stage_idx]["items"]
         self.last_kanji = None
+        self.k_drill_times = []
         self.render_kanji_drill_ui()
         self.next_kanji_question()
 
@@ -1226,15 +1581,18 @@ class KanaFlowApp:
         self.container.config(bg=t["bg"])
         self.build_top_header(back_cmd=self.stop_kanji_drill)
 
-        tk.Label(self.container, text="🈳 JLPT N5 Kanji Recognition Drill", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["purple"]).pack(pady=(20, 5))
-        self.kj_lbl = tk.Label(self.container, text="", font=("Segoe UI", 105, "bold"), bg=t["bg"], fg=t["fg"])
-        self.kj_lbl.pack(pady=10)
+        tk.Label(self.container, text="⚡ JLPT N5 Kanji Timed Speed Drill", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["purple"]).pack(pady=(16, 4))
+        self.kj_speed_lbl = tk.Label(self.container, text="Average Speed: --", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["accent"], padx=14, pady=4)
+        self.kj_speed_lbl.pack(pady=(0, 6))
 
-        self.kj_fb = tk.Label(self.container, text="Select the reading and meaning (Keys 1-4)", font=("Segoe UI", 12, "bold"), bg=t["bg"], fg=t["subtext"])
-        self.kj_fb.pack(pady=8)
+        self.kj_lbl = tk.Label(self.container, text="", font=("Segoe UI", 105, "bold"), bg=t["bg"], fg=t["fg"])
+        self.kj_lbl.pack(pady=8)
+
+        self.kj_fb = tk.Label(self.container, text="Select reading & meaning as fast as you can (Keys 1-4)", font=("Segoe UI", 12, "bold"), bg=t["bg"], fg=t["subtext"])
+        self.kj_fb.pack(pady=6)
 
         grid = tk.Frame(self.container, bg=t["bg"])
-        grid.pack(pady=10)
+        grid.pack(pady=8)
 
         self.kj_buttons = []
         for i in range(4):
@@ -1270,43 +1628,61 @@ class KanaFlowApp:
         self.kj_lbl.config(text=item["kanji"])
         for i in range(4):
             self.kj_buttons[i].config(text=opts[i])
+        self.kj_start_time = time.time()
 
     def check_kanji_answer(self, idx):
+        elapsed = round(min(time.time() - self.kj_start_time, 5.0), 2)
         picked = self.kj_buttons[idx].cget("text")
         correct_str = f"{self.curr_kj_item['romaji']} ({self.curr_kj_item['meaning']})"
         t = THEMES[self.theme]
 
         if picked == correct_str:
             self.play_sound("correct")
+            self.k_drill_times.append(elapsed)
             mastered = self.profile.setdefault("kanji_mastered", [])
             if self.curr_kj_item["kanji"] not in mastered:
                 mastered.append(self.curr_kj_item["kanji"])
-            self.kj_fb.config(text=f"Correct! {self.curr_kj_item['kanji']} = {correct_str} ✓", fg=t["green"])
+            self.kj_fb.config(text=f"Correct! ({elapsed:.2f}s) ✓", fg=t["green"])
         else:
             self.play_sound("wrong")
+            self.k_drill_times.append(5.0)
             self.kj_fb.config(text=f"Wrong! {self.curr_kj_item['kanji']} is {correct_str}", fg=t["red"])
+
+        avg_k = sum(self.k_drill_times) / len(self.k_drill_times)
+        self.kj_speed_lbl.config(text=f"Average Kanji Speed: {avg_k:.2f}s  ({len(self.k_drill_times)} answered)")
         self.next_kanji_question()
+
     def build_mixed_pool(self):
         items = []
+        inc_h = self.mix_inc_hira.get() if hasattr(self, "mix_inc_hira") else True
+        inc_k = self.mix_inc_kata.get() if hasattr(self, "mix_inc_kata") else True
+        inc_kj = self.mix_inc_kanji.get() if hasattr(self, "mix_inc_kanji") else True
+
         for st in STAGES:
+            if st["type"] == "hiragana" and not inc_h:
+                continue
+            if st["type"] == "katakana" and not inc_k:
+                continue
             tag = "Hiragana" if st["type"] == "hiragana" else "Katakana"
             for ch, rom in st["chars"].items():
                 if self.is_char_learned(ch):
                     items.append({"prompt": ch, "ans": f"{rom}  [{tag}]"})
 
-        mastered_k = set(self.profile.get("kanji_mastered", []))
-        for ks in N5_KANJI_STAGES:
-            for it in ks["items"]:
-                if it["kanji"] in mastered_k:
-                    items.append({"prompt": it["kanji"], "ans": f"{it['romaji']} ({it['meaning']})"})
+        if inc_kj:
+            mastered_k = set(self.profile.get("kanji_mastered", []))
+            for ks in N5_KANJI_STAGES:
+                for it in ks["items"]:
+                    if it["kanji"] in mastered_k:
+                        items.append({"prompt": it["kanji"], "ans": f"{it['romaji']} ({it['meaning']})"})
         return items
 
     def start_mixed_drill(self):
         self.mixed_pool = self.build_mixed_pool()
         if len(self.mixed_pool) < 4:
-            self.show_toast("Complete at least one 5-char lesson or Kanji check first!", "yellow", 3200)
+            self.show_toast("Select at least one category with 4+ learned items first!", "yellow", 3200)
             return
         self.last_mixed = None
+        self.mix_times = []
         self.render_mixed_ui()
         self.next_mixed_question()
 
@@ -1316,15 +1692,18 @@ class KanaFlowApp:
         self.container.config(bg=t["bg"])
         self.build_top_header(back_cmd=self.stop_mixed_drill)
 
-        tk.Label(self.container, text="🌀 Mixed Review (Learned Hiragana + Katakana + Kanji)", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["accent"]).pack(pady=(20, 5))
+        tk.Label(self.container, text="⚡ Custom Mixed Reflex Speed Drill", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["accent"]).pack(pady=(16, 4))
+        self.mix_speed_lbl = tk.Label(self.container, text=f"Active Pool: {len(self.mixed_pool)} items  |  Avg Speed: --", font=("Segoe UI", 11, "bold"), bg=t["card"], fg=t["accent"], padx=14, pady=4)
+        self.mix_speed_lbl.pack(pady=(0, 6))
+
         self.mix_lbl = tk.Label(self.container, text="", font=("Segoe UI", 100, "bold"), bg=t["bg"], fg=t["fg"])
-        self.mix_lbl.pack(pady=10)
+        self.mix_lbl.pack(pady=8)
 
         self.mix_fb = tk.Label(self.container, text="Press keys 1-4 or click an answer", font=("Segoe UI", 12, "bold"), bg=t["bg"], fg=t["subtext"])
-        self.mix_fb.pack(pady=8)
+        self.mix_fb.pack(pady=6)
 
         grid = tk.Frame(self.container, bg=t["bg"])
-        grid.pack(pady=10)
+        grid.pack(pady=8)
 
         self.mix_buttons = []
         for i in range(4):
@@ -1358,16 +1737,23 @@ class KanaFlowApp:
         self.mix_lbl.config(text=item["prompt"])
         for i in range(4):
             self.mix_buttons[i].config(text=opts[i])
+        self.mix_start_time = time.time()
 
     def check_mixed_answer(self, idx):
+        elapsed = round(min(time.time() - self.mix_start_time, 5.0), 2)
         picked = self.mix_buttons[idx].cget("text")
         t = THEMES[self.theme]
         if picked == self.curr_mix["ans"]:
             self.play_sound("correct")
-            self.mix_fb.config(text=f"Correct! {self.curr_mix['prompt']} = {self.curr_mix['ans']} ✓", fg=t["green"])
+            self.mix_times.append(elapsed)
+            self.mix_fb.config(text=f"Correct! ({elapsed:.2f}s) ✓", fg=t["green"])
         else:
             self.play_sound("wrong")
+            self.mix_times.append(5.0)
             self.mix_fb.config(text=f"Wrong! {self.curr_mix['prompt']} is {self.curr_mix['ans']}", fg=t["red"])
+
+        avg_m = sum(self.mix_times) / len(self.mix_times)
+        self.mix_speed_lbl.config(text=f"Active Pool: {len(self.mixed_pool)} items  |  Avg Speed: {avg_m:.2f}s")
         self.next_mixed_question()
     def start_lesson(self, stage_idx):
         self.active_stage_idx = stage_idx
@@ -1441,7 +1827,7 @@ class KanaFlowApp:
         if not self.lesson_quiz_queue:
             self.show_transition_screen(
                 "Mini Quiz Passed! 🎯",
-                "Great job! Now complete a quick 30-question Speed Check\nusing these 5 characters (Max 3 mistakes allowed).",
+                "Great job! Now complete a quick 30-question Speed Check\nusing these 5 characters.",
                 "Start 30-Question Speed Check ▶",
                 self.start_mini_speed_drill,
                 "green"
@@ -1497,7 +1883,7 @@ class KanaFlowApp:
         self.build_top_header(back_cmd=self.stop_mini_and_menu)
 
         self.mini_status_lbl = tk.Label(
-            self.container, text="30-Question Speed Check  |  Question: 1 / 30  |  Mistakes: 0 (Max 3)",
+            self.container, text="30-Question Speed Check  |  Question: 1 / 30  |  Mistakes: 0",
             font=("Segoe UI", 12, "bold"), bg=t["card"], fg=t["accent"], padx=20, pady=8
         )
         self.mini_status_lbl.pack(pady=(20, 10))
@@ -1537,7 +1923,7 @@ class KanaFlowApp:
             return
 
         self.mini_q_count += 1
-        self.mini_status_lbl.config(text=f"30-Question Speed Check  |  Question: {self.mini_q_count} / 30  |  Mistakes: {self.mini_errors} (Max 3)")
+        self.mini_status_lbl.config(text=f"30-Question Speed Check  |  Question: {self.mini_q_count} / 30  |  Mistakes: {self.mini_errors}")
 
         chars = list(self.mini_pool.keys())
         chosen = random.choice(chars)
@@ -1574,16 +1960,52 @@ class KanaFlowApp:
         self.next_mini_question()
 
     def evaluate_mini_drill(self):
-        if self.mini_errors >= 4:
+        errs = self.mini_errors
+        if errs >= 4:
             self.show_transition_screen(
-                "Let's Review Again! 🔄",
-                f"You made {self.mini_errors} mistakes out of 30.\nLet's quickly review these 5 characters one more time!",
+                "Review Needed! 🔄",
+                f"You made {errs} mistakes out of 30.\nLet's quickly review these 5 characters one more time!",
                 "Review Characters Again →",
                 self.start_chunk_cards,
-                "red"
+                "red",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_mini_speed_drill)
             )
             return
 
+        if errs == 3:
+            self.show_transition_screen(
+                "Are You Sure You Want to Continue? ⚠️",
+                "You made 3 mistakes out of 30.\nWe recommend doing 30 questions once more, or you can continue.",
+                "Continue Anyway →",
+                self.complete_kana_chunk,
+                "yellow",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_mini_speed_drill)
+            )
+            return
+
+        if errs == 2:
+            self.show_transition_screen(
+                "Repeat Recommended 🔄",
+                "You made 2 mistakes out of 30.\nOne more 30-question round will make these characters effortless!",
+                "Continue to Next Part →",
+                self.complete_kana_chunk,
+                "yellow",
+                extra_btn=("Practice 30 Questions Again ↻", self.start_mini_speed_drill)
+            )
+            return
+
+        title = "Part Mastered! 🌟" if errs == 0 else "Good Job! 👍"
+        msg = "Flawless 30/30! Zero mistakes!" if errs == 0 else "Great work! Only 1 mistake out of 30."
+        self.show_transition_screen(
+            title,
+            f"{msg}\nYour percentage has been updated.",
+            "Continue →",
+            self.complete_kana_chunk,
+            "green",
+            extra_btn=("Practice 30 Questions Again ↻", self.start_mini_speed_drill)
+        )
+
+    def complete_kana_chunk(self):
         learned = self.profile.setdefault("learned_chars", [])
         for ch, _ in self.lesson_chunks[self.current_chunk_idx]:
             if ch not in learned:
@@ -1594,17 +2016,11 @@ class KanaFlowApp:
             self.current_chunk_idx += 1
             progress_map[str(self.active_stage_idx)] = self.current_chunk_idx
             self.save_profile()
-            self.show_transition_screen(
-                "Part Mastered! 🌟",
-                f"Awesome! Only {self.mini_errors} mistakes.\nYour percentage updated & progress saved. Ready for Part {self.current_chunk_idx + 1} of {len(self.lesson_chunks)}?",
-                f"Continue to Part {self.current_chunk_idx + 1} →",
-                self.start_chunk_cards,
-                "accent"
-            )
+            self.start_chunk_cards()
         else:
             progress_map[str(self.active_stage_idx)] = 0
             next_idx = self.active_stage_idx + 1
-            unlocked = self.profile.setdefault("unlocked_stages", [0])
+            unlocked = self.profile.setdefault("unlocked_stages", [0, 5])
             sub = "You completed all parts of this stage!\nNext, mark any characters you want extra practice on."
             if next_idx < len(STAGES) and next_idx not in unlocked:
                 unlocked.append(next_idx)
@@ -1621,7 +2037,7 @@ class KanaFlowApp:
     def start_word_practice(self, filter_type="hiragana"):
         self.word_pool = self.get_unlocked_words(filter_type)
         if len(self.word_pool) < 4:
-            self.show_toast("Complete Stage 5 (Katakana Basics 1/3) first to unlock Katakana words 🔒", "yellow", 3500)
+            self.show_toast("Unlock Katakana stages first to practice Katakana words 🔒", "yellow", 3500)
             return
         self.last_word = None
         self.render_word_ui()
@@ -1706,40 +2122,41 @@ class KanaFlowApp:
         items = list(stage["chars"].items())
         is_large = len(items) > 16
 
-        tk.Label(self.container, text="Click Characters You Are Unsure About (Turns Yellow)", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["fg"]).pack(pady=(12, 3))
-        tk.Label(self.container, text="Marked characters will appear much more frequently during your endless speed drill.", font=("Segoe UI", 10), bg=t["bg"], fg=t["subtext"]).pack(pady=(0, 8))
+        tk.Label(self.container, text="Click Characters You Are Unsure About (Turns Yellow)", font=("Segoe UI", 14, "bold"), bg=t["bg"], fg=t["fg"]).pack(pady=(10, 2))
+        tk.Label(self.container, text="Marked characters will appear much more frequently during your endless speed drill.", font=("Segoe UI", 10), bg=t["bg"], fg=t["subtext"]).pack(pady=(0, 6))
 
         grid = tk.Frame(self.container, bg=t["bg"])
         grid.pack(pady=4)
 
         self.mark_buttons = {}
         cols = 7 if is_large else 5
-        btn_w = 7 if is_large else 8
+        btn_w = 8 if is_large else 8
         btn_h = 2 if is_large else 3
-        btn_font = ("Segoe UI", 13, "bold") if is_large else ("Segoe UI", 16, "bold")
-        pad_y = 4 if is_large else 8
+        btn_font = ("Segoe UI", 11, "bold") if is_large else ("Segoe UI", 16, "bold")
+        pad_y = 3 if is_large else 8
 
         for i, (char, romaji) in enumerate(items):
+            short_r = "small っ" if "small" in romaji else romaji
             btn = tk.Button(
-                grid, text=f"{char}\n({romaji})", font=btn_font,
+                grid, text=f"{char}\n({short_r})", font=btn_font,
                 width=btn_w, height=btn_h, bg=t["card"], fg=t["fg"], relief="flat", cursor="hand2",
                 command=lambda c=char: self.toggle_uncertain_char(c)
             )
-            btn.grid(row=i // cols, column=i % cols, padx=6, pady=pad_y)
+            btn.grid(row=i // cols, column=i % cols, padx=5, pady=pad_y)
             self.mark_buttons[char] = btn
 
         nav = tk.Frame(self.container, bg=t["bg"])
-        nav.pack(pady=14)
+        nav.pack(pady=12)
 
         tk.Button(
             nav, text="📖 Back to Lesson", font=("Segoe UI", 11, "bold"),
-            bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=18, pady=9, cursor="hand2",
+            bg=t["btn_bg"], fg=t["fg"], relief="flat", padx=18, pady=8, cursor="hand2",
             command=lambda: self.start_lesson(stage_idx)
         ).pack(side="left", padx=10)
 
         tk.Button(
             nav, text="⚡ Start Endless Speed Drill ▶", font=("Segoe UI", 13, "bold"),
-            bg=t["green"], fg="#1e1e2e", relief="flat", padx=25, pady=9, cursor="hand2",
+            bg=t["green"], fg="#1e1e2e", relief="flat", padx=25, pady=8, cursor="hand2",
             command=lambda: self.start_training(stage_idx)
         ).pack(side="left", padx=10)
 
@@ -1819,8 +2236,8 @@ class KanaFlowApp:
         self.buttons = []
         for i in range(4):
             btn = tk.Button(
-                btn_grid, text="", font=("Segoe UI", 17, "bold"),
-                width=11, height=2, bg=t["btn_bg"], fg=t["btn_fg"],
+                btn_grid, text="", font=("Segoe UI", 16, "bold"),
+                width=13, height=2, bg=t["btn_bg"], fg=t["btn_fg"],
                 activebackground=t["btn_active"], relief="flat", cursor="hand2",
                 command=lambda idx=i: self.check_answer(idx)
             )
@@ -1856,7 +2273,8 @@ class KanaFlowApp:
         for char, romaji in pool.items():
             s = self.profile["stats"].get(char)
             if s and s["times"]:
-                avg = sum(s["times"][-5:]) / len(s["times"][-5:])
+                recent = s["times"][-3:]
+                avg = sum(recent) / len(recent)
                 penalty = avg + (s["errors"] * 0.8) + (1.5 if char in self.marked_uncertain else 0)
                 if avg > MASTERY_THRESHOLD or s["errors"] > 0 or char in self.marked_uncertain:
                     scored.append((penalty, char, romaji, avg))
@@ -1875,7 +2293,7 @@ class KanaFlowApp:
         for c in chars:
             s = self.profile["stats"].get(c, {"times": [], "errors": 0})
             times = s["times"]
-            avg_time = (sum(times[-5:]) / len(times[-5:])) if times else 3.0
+            avg_time = (sum(times[-3:]) / len(times[-3:])) if times else 3.0
             weight = avg_time + (s["errors"] * 1.5)
             if c in self.marked_uncertain:
                 weight *= 2.5
@@ -1891,9 +2309,9 @@ class KanaFlowApp:
     def is_hard_mode_applicable(self):
         if not self.hard_mode.get():
             return False
-        unlocked = self.profile.get("unlocked_stages", [0])
+        unlocked = self.profile.get("unlocked_stages", [0, 5])
         st_type = STAGES[self.active_stage_idx]["type"]
-        return (st_type == "hiragana" and 3 in unlocked) or (st_type == "katakana" and 7 in unlocked)
+        return (st_type == "hiragana" and 4 in unlocked) or (st_type == "katakana" and 9 in unlocked)
 
     def next_question(self):
         pool = self.get_active_pool()
@@ -1930,7 +2348,7 @@ class KanaFlowApp:
         options = distractors[:3] + [self.correct_option]
         random.shuffle(options)
 
-        self.char_label.config(text=q_display, font=("Segoe UI", 85 if is_rev else 105, "bold"))
+        self.char_label.config(text=q_display, font=("Segoe UI", 75 if is_rev else 105, "bold"))
         for i in range(4):
             self.buttons[i].config(text=options[i], state="normal")
 
@@ -1946,26 +2364,38 @@ class KanaFlowApp:
         t = THEMES[self.theme]
 
         if self.current_char not in self.profile["stats"]:
-            self.profile["stats"][self.current_char] = {"times": [], "errors": 0}
+            self.profile["stats"][self.current_char] = {"times": [], "errors": 0, "streak_ok": 0}
 
-        char_times = self.profile["stats"][self.current_char]["times"]
+        st = self.profile["stats"][self.current_char]
+        char_times = st["times"]
 
         if selected == self.correct_option:
             self.play_sound("correct")
             char_times.append(elapsed)
             self.session_times.append(elapsed)
             self.session_char_times.setdefault(self.current_char, []).append(elapsed)
+
+            if elapsed <= MASTERY_THRESHOLD:
+                st["streak_ok"] = st.get("streak_ok", 0) + 1
+                if st["streak_ok"] >= 2:
+                    st["errors"] = 0
+                    st["times"] = [elapsed, elapsed]
+                    self.marked_uncertain.discard(self.current_char)
+            else:
+                st["streak_ok"] = 0
+
             self.feedback_label.config(text=f"Correct! ({elapsed:.2f}s)", fg=t["green"])
         else:
             self.play_sound("wrong")
-            self.profile["stats"][self.current_char]["errors"] += 1
+            st["errors"] = st.get("errors", 0) + 1
+            st["streak_ok"] = 0
             char_times.append(5.0)
             self.session_times.append(5.0)
             self.session_char_times.setdefault(self.current_char, []).append(5.0)
             self.feedback_label.config(text=f"Wrong! '{self.current_char}' = '{romaji}'", fg=t["red"])
 
-        if len(char_times) > MAX_HISTORY_PER_CHAR:
-            self.profile["stats"][self.current_char]["times"] = char_times[-MAX_HISTORY_PER_CHAR:]
+        if len(st["times"]) > MAX_HISTORY_PER_CHAR:
+            st["times"] = st["times"][-MAX_HISTORY_PER_CHAR:]
 
         self.update_struggling_panel()
         self.check_stage_unlock()
@@ -1980,7 +2410,7 @@ class KanaFlowApp:
             return
 
         next_idx = self.active_stage_idx + 1
-        unlocked = self.profile.setdefault("unlocked_stages", [0])
+        unlocked = self.profile.setdefault("unlocked_stages", [0, 5])
         if next_idx < len(STAGES) and next_idx not in unlocked:
             unlocked.append(next_idx)
             self.save_profile()

@@ -27,17 +27,34 @@ STAGES = [
         }
     },
     {
-        "id": 3, "type": "hiragana", "title": "Stage 4: Hiragana Dakuten & Combos",
+        "id": 3, "type": "hiragana", "title": "Stage 4: Hiragana Dakuten & Handakuten",
         "chars": {
             "が": "ga", "ぎ": "gi", "ぐ": "gu", "げ": "ge", "ご": "go",
             "ざ": "za", "じ": "ji", "ず": "zu", "ぜ": "ze", "ぞ": "zo",
-            "だ": "da", "ば": "ba", "び": "bi", "ぶ": "bu", "べ": "be", "ぼ": "bo",
-            "ぱ": "pa", "ぴ": "pi", "ぷ": "pu", "ぺ": "pe", "ぽ": "po",
-            "きゃ": "kya", "しゃ": "sha", "ちゃ": "cha", "りゃ": "rya"
+            "だ": "da", "ぢ": "dji", "づ": "dzu", "で": "de", "ど": "do",
+            "ば": "ba", "び": "bi", "ぶ": "bu", "べ": "be", "ぼ": "bo",
+            "ぱ": "pa", "ぴ": "pi", "ぷ": "pu", "ぺ": "pe", "ぽ": "po"
         }
     },
     {
-        "id": 4, "type": "katakana", "title": "Stage 5: Katakana Basics (1/3)",
+        "id": 4, "type": "hiragana", "title": "Stage 5: Hiragana Combos (Yōon & Small っ)",
+        "chars": {
+            "きゃ": "kya", "きゅ": "kyu", "きょ": "kyo",
+            "しゃ": "sha", "しゅ": "shu", "しょ": "sho",
+            "ちゃ": "cha", "ちゅ": "chu", "ちょ": "cho",
+            "にゃ": "nya", "にゅ": "nyu", "にょ": "nyo",
+            "ひゃ": "hya", "ひゅ": "hyu", "ひょ": "hyo",
+            "みゃ": "mya", "みゅ": "myu", "みょ": "myo",
+            "りゃ": "rya", "りゅ": "ryu", "りょ": "ryo",
+            "ぎゃ": "gya", "ぎゅ": "gyu", "ぎょ": "gyo",
+            "じゃ": "ja", "じゅ": "ju", "じょ": "jo",
+            "びゃ": "bya", "びゅ": "byu", "びょ": "byo",
+            "ぴゃ": "pya", "ぴゅ": "pyu", "ぴょ": "pyo",
+            "っ": "small tsu (double)"
+        }
+    },
+    {
+        "id": 5, "type": "katakana", "title": "Stage 6: Katakana Basics (1/3)",
         "chars": {
             "ア": "a", "イ": "i", "ウ": "u", "エ": "e", "オ": "o",
             "カ": "ka", "キ": "ki", "ク": "ku", "ケ": "ke", "コ": "ko",
@@ -45,7 +62,7 @@ STAGES = [
         }
     },
     {
-        "id": 5, "type": "katakana", "title": "Stage 6: Katakana Basics (2/3)",
+        "id": 6, "type": "katakana", "title": "Stage 7: Katakana Basics (2/3)",
         "chars": {
             "タ": "ta", "チ": "chi", "ツ": "tsu", "テ": "te", "ト": "to",
             "ナ": "na", "ニ": "ni", "ヌ": "nu", "ネ": "ne", "ノ": "no",
@@ -53,7 +70,7 @@ STAGES = [
         }
     },
     {
-        "id": 6, "type": "katakana", "title": "Stage 7: Katakana Basics (3/3)",
+        "id": 7, "type": "katakana", "title": "Stage 8: Katakana Basics (3/3)",
         "chars": {
             "マ": "ma", "ミ": "mi", "ム": "mu", "メ": "me", "モ": "mo",
             "ヤ": "ya", "ユ": "yu", "ヨ": "yo",
@@ -62,20 +79,35 @@ STAGES = [
         }
     },
     {
-        "id": 7, "type": "katakana", "title": "Stage 8: Katakana Dakuten & Combos",
+        "id": 8, "type": "katakana", "title": "Stage 9: Katakana Dakuten & Handakuten",
         "chars": {
             "ガ": "ga", "ギ": "gi", "グ": "gu", "ゲ": "ge", "ゴ": "go",
             "ザ": "za", "ジ": "ji", "ズ": "zu", "ゼ": "ze", "ゾ": "zo",
-            "ダ": "da", "バ": "ba", "ビ": "bi", "ブ": "bu", "ベ": "be", "ボ": "bo",
-            "パ": "pa", "ピ": "pi", "プ": "pu", "ペ": "pe", "ポ": "po",
-            "キャ": "kya", "シャ": "sha", "チャ": "cha", "リャ": "rya"
+            "ダ": "da", "ヂ": "dji", "ヅ": "dzu", "デ": "de", "ド": "do",
+            "バ": "ba", "ビ": "bi", "ブ": "bu", "ベ": "be", "ボ": "bo",
+            "パ": "pa", "ピ": "pi", "プ": "pu", "ペ": "pe", "ポ": "po"
+        }
+    },
+    {
+        "id": 9, "type": "katakana", "title": "Stage 10: Katakana Combos (Yōon & Small ッ)",
+        "chars": {
+            "キャ": "kya", "キュ": "kyu", "キョ": "kyo",
+            "シャ": "sha", "シュ": "shu", "ショ": "sho",
+            "チャ": "cha", "チュ": "chu", "チョ": "cho",
+            "ニャ": "nya", "ニュ": "nyu", "ニョ": "nyo",
+            "ヒャ": "hya", "ヒュ": "hyu", "ヒョ": "hyo",
+            "ミャ": "mya", "ミュ": "myu", "ミョ": "myo",
+            "リャ": "rya", "リュ": "ryu", "リョ": "ryo",
+            "ギャ": "gya", "ギュ": "gyu", "ギョ": "gyo",
+            "ジャ": "ja", "ジュ": "ju", "ジョ": "jo",
+            "ビャ": "bya", "ビュ": "byu", "ビョ": "byo",
+            "ピャ": "pya", "ピュ": "pyu", "ピョ": "pyo",
+            "ッ": "small tsu (double)"
         }
     }
 ]
 
-# Visually similar characters & romaji traps for Hard Mode (Hiragana & Katakana)
 CONFUSING_GROUPS = [
-    # Hiragana Traps (Your complete list preserved)
     ["あ", "お", "ぬ", "め"],
     ["い", "り", "こ", "に"],
     ["う", "ら", "ち", "つ"],
@@ -87,13 +119,18 @@ CONFUSING_GROUPS = [
     ["こ", "た", "に", "い"],
     ["し", "つ", "く", "て"],
     ["す", "む", "お", "あ"],
-    ["せ", "サ", "や", "か"],
+    ["せ", "さ", "や", "か"],
     ["そ", "ろ", "る", "え"],
     ["た", "な", "に", "こ"],
     ["ぬ", "め", "ね", "れ"],
     ["わ", "れ", "ね", "る"],
     ["は", "ほ", "ま", "よ"],
-    # Katakana Traps (Complete & Expanded)
+    ["きゃ", "ぎゃ", "しゃ", "ちゃ"],
+    ["きゅ", "ぎゅ", "しゅ", "ちゅ"],
+    ["きょ", "ぎょ", "しょ", "ちょ"],
+    ["ひゃ", "びゃ", "ぴゃ", "みゃ"],
+    ["ひゅ", "びゅ", "ぴゅ", "みゅ"],
+    ["ひょ", "びょ", "ぴょ", "みょ"],
     ["シ", "ツ", "ン", "ソ"],
     ["ク", "ケ", "タ", "ヌ"],
     ["ウ", "ワ", "フ", "ラ"],
@@ -104,32 +141,15 @@ CONFUSING_GROUPS = [
     ["テ", "チ", "モ", "キ"],
     ["サ", "セ", "ヤ", "ケ"],
     ["ス", "ヌ", "フ", "マ"],
-    ["ニ", "ミ", "エ", "ユ"]
+    ["ニ", "ミ", "エ", "ユ"],
+    ["キャ", "ギャ", "シャ", "チャ"],
+    ["キュ", "ギュ", "シュ", "チュ"],
+    ["キョ", "ギョ", "ショ", "チョ"],
+    ["ヒャ", "ビャ", "ピャ", "ミャ"],
+    ["ヒュ", "ビュ", "ピュ", "ミュ"],
+    ["ヒョ", "ビョ", "ピョ", "ミョ"]
 ]
 
-# Real Japanese N5 words unlocked as you learn characters
-WORD_CHALLENGES = [
-    {"word": "あい", "romaji": "ai", "meaning": "love", "req_stage": 0},
-    {"word": "あお", "romaji": "ao", "meaning": "blue", "req_stage": 0},
-    {"word": "いえ", "romaji": "ie", "meaning": "house", "req_stage": 0},
-    {"word": "かお", "romaji": "kao", "meaning": "face", "req_stage": 0},
-    {"word": "いけ", "romaji": "ike", "meaning": "pond", "req_stage": 0},
-    {"word": "こえ", "romaji": "koe", "meaning": "voice", "req_stage": 0},
-    {"word": "かさ", "romaji": "kasa", "meaning": "umbrella", "req_stage": 0},
-    {"word": "すし", "romaji": "sushi", "meaning": "sushi", "req_stage": 0},
-    {"word": "くつ", "romaji": "kutsu", "meaning": "shoes", "req_stage": 1},
-    {"word": "ねこ", "romaji": "neko", "meaning": "cat", "req_stage": 1},
-    {"word": "いぬ", "romaji": "inu", "meaning": "dog", "req_stage": 1},
-    {"word": "ほし", "romaji": "hoshi", "meaning": "star", "req_stage": 1},
-    {"word": "やま", "romaji": "yama", "meaning": "mountain", "req_stage": 2},
-    {"word": "ゆき", "romaji": "yuki", "meaning": "snow", "req_stage": 2},
-    {"word": "そら", "romaji": "sora", "meaning": "sky", "req_stage": 2},
-    {"word": "アイス", "romaji": "aisu", "meaning": "ice cream", "req_stage": 4},
-    {"word": "ケーキ", "romaji": "keeki", "meaning": "cake", "req_stage": 4},
-    {"word": "カメラ", "romaji": "kamera", "meaning": "camera", "req_stage": 6}
-]
-
-# Memory cues (Mnemonics) shown during flashcards
 MNEMONICS = {
     "あ": "Looks like an Apple with a stem on top.",
     "い": "Two eels swimming side by side (ii).",
@@ -160,12 +180,12 @@ MNEMONICS = {
     "ひ": "A big smiling mouth saying 'Hee-hee!'",
     "ふ": "Mount Fuji with clouds at the base.",
     "へ": "Points up to Heaven.",
-    "ほ": "A happy santa saying 'Ho ho ho!'"
+    "ほ": "A happy santa saying 'Ho ho ho!'",
+    "っ": "Small tsu: pauses for half a beat and doubles the next consonant (e.g. ki-tte).",
+    "ッ": "Small Katakana tsu: pauses for half a beat and doubles the next consonant."
 }
 
-# Real Japanese N5 words unlocked as you complete stages
 WORD_CHALLENGES = [
-    # Stage 0 (a-so)
     {"word": "あい", "romaji": "ai", "meaning": "love", "type": "hiragana", "req_stage": 0},
     {"word": "あお", "romaji": "ao", "meaning": "blue", "type": "hiragana", "req_stage": 0},
     {"word": "いえ", "romaji": "ie", "meaning": "house", "type": "hiragana", "req_stage": 0},
@@ -183,8 +203,6 @@ WORD_CHALLENGES = [
     {"word": "うそ", "romaji": "uso", "meaning": "lie", "type": "hiragana", "req_stage": 0},
     {"word": "おかし", "romaji": "okashi", "meaning": "sweets / snack", "type": "hiragana", "req_stage": 0},
     {"word": "せかい", "romaji": "sekai", "meaning": "world", "type": "hiragana", "req_stage": 0},
-
-    # Stage 1 (ta-ho)
     {"word": "くつ", "romaji": "kutsu", "meaning": "shoes", "type": "hiragana", "req_stage": 1},
     {"word": "ねこ", "romaji": "neko", "meaning": "cat", "type": "hiragana", "req_stage": 1},
     {"word": "いぬ", "romaji": "inu", "meaning": "dog", "type": "hiragana", "req_stage": 1},
@@ -198,8 +216,6 @@ WORD_CHALLENGES = [
     {"word": "つき", "romaji": "tsuki", "meaning": "moon", "type": "hiragana", "req_stage": 1},
     {"word": "とけい", "romaji": "tokei", "meaning": "clock / watch", "type": "hiragana", "req_stage": 1},
     {"word": "さかな", "romaji": "sakana", "meaning": "fish", "type": "hiragana", "req_stage": 1},
-
-    # Stage 2 (ma-n)
     {"word": "やま", "romaji": "yama", "meaning": "mountain", "type": "hiragana", "req_stage": 2},
     {"word": "ゆき", "romaji": "yuki", "meaning": "snow", "type": "hiragana", "req_stage": 2},
     {"word": "そら", "romaji": "sora", "meaning": "sky", "type": "hiragana", "req_stage": 2},
@@ -209,16 +225,12 @@ WORD_CHALLENGES = [
     {"word": "くるま", "romaji": "kuruma", "meaning": "car", "type": "hiragana", "req_stage": 2},
     {"word": "ほん", "romaji": "hon", "meaning": "book", "type": "hiragana", "req_stage": 2},
     {"word": "さくら", "romaji": "sakura", "meaning": "cherry blossom", "type": "hiragana", "req_stage": 2},
-
-    # Stage 3 (Dakuten & Combos)
     {"word": "みず", "romaji": "mizu", "meaning": "water", "type": "hiragana", "req_stage": 3},
     {"word": "かぜ", "romaji": "kaze", "meaning": "wind", "type": "hiragana", "req_stage": 3},
     {"word": "まど", "romaji": "mado", "meaning": "window", "type": "hiragana", "req_stage": 3},
     {"word": "でんわ", "romaji": "denwa", "meaning": "telephone", "type": "hiragana", "req_stage": 3},
     {"word": "おちゃ", "romaji": "ocha", "meaning": "green tea", "type": "hiragana", "req_stage": 3},
     {"word": "でんしゃ", "romaji": "densha", "meaning": "train", "type": "hiragana", "req_stage": 3},
-
-    # Katakana Words (Only unlock once Katakana stages are progressed!)
     {"word": "アイス", "romaji": "aisu", "meaning": "ice cream", "type": "katakana", "req_stage": 5},
     {"word": "ケーキ", "romaji": "keeki", "meaning": "cake", "type": "katakana", "req_stage": 5},
     {"word": "スキー", "romaji": "sukii", "meaning": "skiing", "type": "katakana", "req_stage": 5},
