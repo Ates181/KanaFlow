@@ -1,8 +1,0 @@
-kanaflow_profile.json
-hiragana_history.json
-__pycache__/
-*.py[cod]
-build/
-dist/
-*.spec
-.vscode/
