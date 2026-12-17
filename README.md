@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="minimise.png" alt="KanaFlow" width="500" />
+</p>
+
+
 # KanaFlow — Offline Desktop JLPT N5 Study Suite
 
 **KanaFlow** is a 100% local, standalone offline Japanese learning desktop application taking learners from zero to full **JLPT N5** readiness—covering **Hiragana & Katakana (including all 66 Yōon combos)**, **762 JLPT N5 Vocabulary words**, **JLPT N5 Grammar & Particles (6 stages + 35-Q Exam Quiz)**, **110 core N5 Kanji**, **Verb/Adjective Conjugations, Counters, Jukugo Compounds, Reading/Dokkai Passages, Full N5 Mock Exam**, and a built-in **Local MP3 Lofi Vinyl Player** backed by your `lofi_cache/` folder.
