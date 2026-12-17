@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="minimise.png" alt="KanaFlow" width="500" />
+  <img src="/src/assets/images/minimize.png" alt="KanaFlow" width="500" />
 </p>
 
 
